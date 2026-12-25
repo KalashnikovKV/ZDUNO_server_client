@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useMeQuery } from '../api/api';
-import { CenteredSheet } from '../components/CenteredSheet';
+import { TitlePage } from '../components/TitlePage';
 import { PasswordForm } from '../components/PasswordForm';
 
 /** The first stop for a teammate who signed in with the owner's temporary password. */
@@ -8,10 +8,11 @@ export function SetPasswordPage() {
   const navigate = useNavigate();
   const { refetch } = useMeQuery();
   return (
-    <CenteredSheet
+    <TitlePage
+      form="Z-2"
+      name="Own password"
       title="Set your own password"
       lead="The password you received works once. Set your own to continue."
-      wide
     >
       <div className="mt-6">
         <PasswordForm
@@ -20,6 +21,6 @@ export function SetPasswordPage() {
           onDone={() => void refetch().then(() => navigate('/quizzes', { replace: true }))}
         />
       </div>
-    </CenteredSheet>
+    </TitlePage>
   );
 }

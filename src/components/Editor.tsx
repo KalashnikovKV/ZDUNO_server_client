@@ -279,12 +279,12 @@ export function Editor({
 
   /**
    * A first pass mark makes a quiz a test, and instant marks would let people learn the answers
-   * by starting again: unless the organizer chose otherwise, the score then waits for hand-in.
+   * by starting again: unless the organizer chose otherwise, marks then wait until the quiz closes.
    */
   function changePassMark(passPercent: number | null) {
     const switchFeedback =
       draft.passPercent === null && passPercent !== null && draft.feedback === 'instant' && !feedbackTouched;
-    setDraft({ ...draft, passPercent, feedback: switchFeedback ? 'on_hand_in' : draft.feedback });
+    setDraft({ ...draft, passPercent, feedback: switchFeedback ? 'after_close' : draft.feedback });
     if (switchFeedback) setFeedbackSwitched(true);
   }
 
@@ -584,8 +584,8 @@ export function Editor({
               />
               {/* Always there, so the change made for them is read out when it happens. */}
               <p role="status" className="mt-2 text-sm text-form-strong empty:hidden">
-                {feedbackSwitched && draft.feedback === 'on_hand_in' && draft.passPercent !== null
-                  ? 'With a pass mark, the score now shows only when they hand in, so the answers are much harder to work out. To hide them completely, show everything after you close the quiz.'
+                {feedbackSwitched && draft.feedback === 'after_close' && draft.passPercent !== null
+                  ? 'With a pass mark, score and marks now show only after you close the quiz, so nobody can work out the answers on spare sheets.'
                   : null}
               </p>
               {leaks ? (

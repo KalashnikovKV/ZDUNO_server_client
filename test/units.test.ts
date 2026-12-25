@@ -300,6 +300,9 @@ describe('the activity log in words', () => {
     ).toBe('Olga changed the sheet colour from Teal to Plum.');
     expect(say({ action: 'quiz.publish', target: QUIZ })).toBe('Olga published “Fire safety drill”.');
     expect(say({ action: 'quiz.close', target: QUIZ })).toBe('Olga closed “Fire safety drill”.');
+    expect(say({ action: 'template.delete', target: QUIZ })).toBe(
+      'Olga deleted the template “Fire safety drill”.',
+    );
     expect(say({ action: 'quiz.delete', target: QUIZ })).toBe(
       'Olga deleted “Fire safety drill” with its results.',
     );

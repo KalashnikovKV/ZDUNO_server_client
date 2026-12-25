@@ -25,6 +25,9 @@ export function when(iso: string, now = new Date()): string {
   return dateFormat.format(date);
 }
 
+/** "3 Dec 2026". */
+export const calendarDay = (iso: string) => dateFormat.format(new Date(iso));
+
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 

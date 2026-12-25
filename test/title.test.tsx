@@ -30,6 +30,7 @@ const QUIZ: QuizDetail = {
   updatedAt: '2026-12-24T10:00:00.000Z',
   publishedAt: '2026-12-24T10:00:00.000Z',
   closedAt: null,
+  closesAt: null,
   attemptCount: 0,
   maxScore: 0,
   questions: [],

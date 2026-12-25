@@ -33,6 +33,7 @@ function quiz(overrides: Partial<QuizDetail> = {}): QuizDetail {
     updatedAt: '2026-12-24T10:00:00.000Z',
     publishedAt: null,
     closedAt: null,
+    closesAt: null,
     attemptCount: 0,
     maxScore: 0,
     questions: [],
@@ -768,6 +769,7 @@ function liveResults(): QuizResults {
       participants: 2,
       finished: 1,
       inProgress: 1,
+      erased: 0,
       averagePercent: 100,
       bestScore: 2,
       passed: null,
@@ -859,6 +861,30 @@ const liveQuiz = () =>
   });
 
 describe('a live quiz', () => {
+  it('says when it closes by itself and how many sheets participants deleted', async () => {
+    const results = liveResults();
+    results.summary.erased = 3;
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () =>
+        json(
+          200,
+          quiz({
+            status: 'published',
+            accessCode: 'AB3X9K',
+            publishedAt: '2026-12-24T10:00:00.000Z',
+            closesAt: '2027-12-24T10:00:00.000Z',
+          }),
+        ),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    expect(await screen.findByText(/closes by itself on 24 Dec 2027/)).toBeInTheDocument();
+    expect(
+      await screen.findByText('3 sheets were deleted by participants and are not counted below.'),
+    ).toBeInTheDocument();
+  });
+
   it('shows the code, the link and ranked results', async () => {
     const results = liveResults();
     mockApi({
@@ -1435,6 +1461,7 @@ describe('removing a sheet from the results', () => {
       participants: 0,
       finished: 0,
       inProgress: 0,
+      erased: 0,
       averagePercent: null,
       bestScore: null,
       passed: null,
@@ -2615,7 +2642,7 @@ const patchBodies = (calls: Request[]) =>
   );
 
 describe('when people see their marks', () => {
-  it('waits with the score until hand-in once a first pass mark is set, and says so', async () => {
+  it('keeps the marks back until the quiz closes once a first pass mark is set, and says so', async () => {
     const calls = mockApi(draftServer(oneQuestionDraft()));
     renderAt(`/quizzes/${QUIZ_ID}`);
     const marks = await screen.findByRole('group', { name: 'When people see their marks' });
@@ -2626,26 +2653,25 @@ describe('when people see their marks', () => {
     expect(onHandIn).toHaveAccessibleDescription(
       'They see their total, not which answers were right, and can change answers until then. Totals of several sheets can still hint at answers; repeat sheets are marked in your results.',
     );
-    expect(
-      within(marks).getByRole('radio', { name: 'Everything after you close the quiz' }),
-    ).toHaveAccessibleDescription(/so nobody can work out the answers meanwhile/);
+    const afterClose = within(marks).getByRole('radio', { name: 'Everything after you close the quiz' });
+    expect(afterClose).toHaveAccessibleDescription(/so nobody can work out the answers meanwhile/);
 
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Pass mark' }), '80%');
-    expect(onHandIn).toBeChecked();
+    expect(afterClose).toBeChecked();
     expect(
       screen.getByText(
-        'With a pass mark, the score now shows only when they hand in, so the answers are much harder to work out. To hide them completely, show everything after you close the quiz.',
+        'With a pass mark, score and marks now show only after you close the quiz, so nobody can work out the answers on spare sheets.',
       ),
     ).toHaveAttribute('role', 'status');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await screen.findByText('All changes are saved.');
     expect(await patchBodies(calls)).toEqual([
-      expect.objectContaining({ passPercent: 80, feedback: 'on_hand_in', participantIdLabel: null }),
+      expect.objectContaining({ passPercent: 80, feedback: 'after_close', participantIdLabel: null }),
     ]);
     // Without the pass mark the reason is gone; the choice itself stays as it is.
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Pass mark' }), 'None');
-    expect(screen.queryByText(/the score now shows only when they hand in/)).not.toBeInTheDocument();
-    expect(onHandIn).toBeChecked();
+    expect(screen.queryByText(/score and marks now show only after you close/)).not.toBeInTheDocument();
+    expect(afterClose).toBeChecked();
   });
 
   it('keeps the organizer’s own choice and warns before publishing a test that gives answers away', async () => {
@@ -2656,7 +2682,7 @@ describe('when people see their marks', () => {
     await userEvent.click(within(marks).getByRole('radio', { name: 'After each answer' }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Pass mark' }), '80%');
     expect(within(marks).getByRole('radio', { name: 'After each answer' })).toBeChecked();
-    expect(screen.queryByText(/the score now shows only when they hand in/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/score and marks now show only after you close/)).not.toBeInTheDocument();
     expect(
       screen.getByText(
         'With a pass mark and marks after each answer, people can learn the answers by starting again.',

@@ -10,7 +10,7 @@ import {
   type QuizDetail,
 } from '../api/api';
 import { feedbackInWords } from '../lib/feedback';
-import { bareUrl, duration, plural, pointsToPass, when } from '../lib/format';
+import { bareUrl, calendarDay, duration, plural, pointsToPass, when } from '../lib/format';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { CopyButton } from '../ui/CopyButton';
 import { QrCode } from '../ui/QrCode';
@@ -59,6 +59,7 @@ export function Overview({ quiz, justPublished = false }: { quiz: QuizDetail; ju
               {live
                 ? `Live since ${when(quiz.publishedAt ?? quiz.updatedAt).replace(/^\w/, (c) => c.toLowerCase())}`
                 : `Closed ${when(quiz.closedAt ?? quiz.updatedAt).replace(/^\w/, (c) => c.toLowerCase())}`}
+              {live && quiz.closesAt ? `, closes by itself on ${calendarDay(quiz.closesAt)}` : ''}
             </span>
           </div>
           <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-[2rem] focus:outline-none sm:text-[2.5rem]">

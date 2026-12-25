@@ -10,7 +10,7 @@ import {
   useResultsQuery,
   type AttemptResult,
 } from '../api/api';
-import { duration, endedInWords, repeatSheet } from '../lib/format';
+import { duration, endedInWords, plural, repeatSheet } from '../lib/format';
 import { useMediaQuery } from '../lib/media';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { AnswerTally } from './AnswerTally';
@@ -74,6 +74,12 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
             <p className="text-graphite-soft">
               {live ? 'Updates every few seconds while the quiz is live.' : 'Final: the quiz is closed.'}
             </p>
+            {data.summary.erased > 0 ? (
+              <p className="text-graphite">
+                {plural(data.summary.erased, 'sheet was', 'sheets were')} deleted by participants and{' '}
+                {data.summary.erased === 1 ? 'is' : 'are'} not counted below.
+              </p>
+            ) : null}
           </div>
           <div className="no-print flex flex-wrap gap-2">
             <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
@@ -407,7 +413,7 @@ const MarkStrip = memo(function MarkStrip({ marks }: { marks: AttemptResult['mar
   const wrong = marks.filter((m) => m === false).length;
   return (
     <span
-      className="flex flex-wrap gap-1"
+      className="pen-still flex flex-wrap gap-1"
       role="img"
       aria-label={`${right} correct, ${wrong} wrong, ${marks.length - right - wrong} blank`}
     >
@@ -422,7 +428,7 @@ const MarkStrip = memo(function MarkStrip({ marks }: { marks: AttemptResult['mar
                 : 'border-form-line'
           }`}
         >
-          {mark === false ? <PenMark kind="cross" className="h-3.5 w-3.5 [&_path]:[animation:none]" /> : null}
+          {mark === false ? <PenMark kind="cross" className="h-3.5 w-3.5" /> : null}
         </span>
       ))}
     </span>

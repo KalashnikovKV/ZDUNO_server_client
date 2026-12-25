@@ -329,7 +329,7 @@ function KeepSheets({
         <p>
           Once a quiz has been closed for the period below, ZDUNO deletes its answer sheets: participants’
           names, their answers, scores and times. The quiz itself, with its questions and key, stays. Sheets
-          of a live quiz are kept while it is live.
+          of a live quiz are kept while it is live; a quiz closes by itself after a year.
         </p>
         <p>
           The clean-up runs every 6 hours.

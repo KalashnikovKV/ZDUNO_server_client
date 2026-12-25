@@ -1,0 +1,65 @@
+# ZDUNO — панель организатора (`ZDUNO_server_client`)
+
+Здесь HR, тимлид или офис-менеджер компании:
+
+- создаёт квиз с нуля или из шаблона;
+- публикует его и получает код, ссылку и QR;
+- следит за ответами в реальном времени;
+- выгружает CSV;
+- управляет командой.
+
+Соседние репозитории:
+
+- `../ZDUNO_server_admin` — API (Fastify + PostgreSQL), там же `docker-compose.yml` для всего продукта;
+- `../ZDUNO_client` — приложение участника.
+
+## Команды
+
+```bash
+npm run dev        # http://localhost:5174, /api проксируется на 127.0.0.1:3300 (или ZDUNO_API=…)
+npm test           # vitest + Testing Library, API замокан в test/api-mock.ts
+npm run lint && npm run typecheck && npm run format
+npm run build      # tsc -b && vite build → dist/
+```
+
+Перед тем как сказать «готово», прогоняй `npm run lint && npm run typecheck && npm test && npm run format`. Для изменений, которые видно на экране, ещё скилл `zduno-ui-review`.
+
+API должен быть запущен отдельно (`npm run dev` в `../ZDUNO_server_admin`). Демо-организатор появляется после `npm run seed` там же. Весь продукт целиком описан в скиле `zduno-stack` того репозитория.
+
+## Устройство
+
+- `src/routes.tsx` — маршруты:
+  - `/sign-in`, `/sign-up`, `/set-password` — вход;
+  - внутри `RequireAuth` и `Shell`: `/quizzes`, `/quizzes/new`, `/quizzes/:id`, `/quizzes/:id/sheets/:attemptId` (лист участника с ключом), `/templates`, `/team`, `/account`;
+  - `/quizzes/:id/present` — экран для проектора.
+- `src/api/api.ts` — все эндпоинты RTK Query. Обёртка `baseQuery` сбрасывает `Me` на `401` и при `password_change_required`.
+- `src/components/Editor.tsx` + `QuestionEditor.tsx` — редактор. Несохранённые правки защищены `useBlocker` и `beforeunload`. Опубликованный квиз не редактируется: его можно закрыть или скопировать.
+- `src/components/Overview.tsx` (код, ссылка, QR), `Results.tsx` (опрос раз в 5 с, CSV, владелец убирает отдельный лист), `AnswerTally.tsx` (что ответили на вопрос: варианты с ключом, сгруппированные текстовые ответы) — экран опубликованного квиза.
+- Цвет компании (`company.theme`: `form`, `ink`, `plum`, `slate`, `teal`) ставит `RequireAuth` через `useDocumentTheme()` из `src/lib/theme.ts`: `<html data-theme>` на всех страницах после входа и на экране проектора; для `form`, после выхода и при размонтировании атрибута нет. Владелец выбирает цвет в `AccountPage` (Sheet colour): выбор сразу виден через `usePreviewTheme()` (контекст `ThemePreview`), Save шлёт `PATCH /api/company { theme }` (`useUpdateCompanyMutation`). Образец цвета — элемент с `data-theme` и `bg-form`, без inline-стилей.
+- Светлая/тёмная тема — настройка устройства: `src/lib/mode.ts`, ключ `localStorage` `zduno.mode` (не токен; ошибки хранилища глотаем), `<html data-mode="light|dark">`, для System атрибута нет. Ставится в `main.tsx` до первого рендера, меняется в Account → Appearance. QR (`src/ui/QrCode.tsx`) всегда с фиксированными светлым фоном и тёмными модулями.
+- Мобильная вёрстка: нижняя полоса Save/Publish в редакторе не прилипает при фокусе в поле и при высоте экрана до 500 px; мелкие цели на сенсорных экранах растут через вариант `pointer-coarse:` (на десктопе плотность прежняя).
+- `src/lib/navigation.ts` — `safeNext()`: после входа переходим только на внутренний путь (защита от open redirect).
+- `src/lib/formCheck.ts` — `useFormCheck()`: формы с `noValidate`, ошибки под полем своими словами (`problemOf()`), фокус на первое поле с ошибкой. Новые формы делай так же, см. раздел «Поля и ошибки» в `DESIGN.md`.
+- `src/lib/ranking.ts` — места среди сдавших для экрана проектора; `src/lib/fullscreen.ts`, `src/lib/media.ts` — полный экран и медиазапросы.
+- `src/ui/` — общие компоненты; `ChoiceBubbles`, `ConfirmDialog` (нативный `<dialog>`, заголовок через `useId`), `PasswordInput` (кнопка Show), `QrCode` (SVG без canvas), `StatusStamp`, `CopyButton` есть только здесь.
+- `nginx/`, `Dockerfile` — production-сборка: статика плюс прокси `/api/` на контейнер `api`, строгий CSP.
+
+## Правила
+
+- **Доступ решает сервер.** Скрытая кнопка — это удобство, а не защита. Права владельца (команда, сброс паролей, название компании) проверяет API. Не дублируй проверки так, чтобы UI и API могли разойтись.
+- **Сессия — только cookie `zd_session`** (`HttpOnly`, ставит API). Токены в `localStorage`/`sessionStorage` не храним, заголовок `Authorization` не добавляем.
+- **Только один origin.** Запросы идут на относительный `/api/` с `credentials: 'same-origin'`. Абсолютные адреса API сломают CSP (`connect-src 'self'`) и проверку Origin на сервере.
+- **CSP без `unsafe-inline`.** Не добавляй `<script>`/`<style>` в `index.html`, inline-обработчики, сторонние CDN и внешние картинки. QR рисуется SVG-элементами React.
+- **Общие файлы одинаковые в двух фронтендах:**
+  - `src/styles/zduno.css`;
+  - `src/ui/Logo.tsx`, `PenMark.tsx`, `CodeBoxes.tsx`, `Field.tsx`;
+  - `src/lib/code.ts`;
+  - `DESIGN.md`, `nginx/security-headers.conf`, `eslint.config.js`;
+  - `.claude/skills/zduno-ui-review/`.
+
+  Поменял здесь — перенеси в `../ZDUNO_client` и проверь `diff`.
+
+- **Дизайн — по `DESIGN.md`.** Три «чернила»: бланковая зелёная краска, графит, красная ручка. В редакторе закрашенный кружок — правильный ответ («ключ»). Регистр предложением, без прописных подписей и «→». Скилл `frontend-design` — для новых экранов, но решения из `DESIGN.md` важнее.
+- **Таблицы** — `<table>` с `<tr class="table-head">` и `.band-rows`. Обёртки сеток — `grid-cols-[minmax(0,1fr)]`, иначе таблица распирает экран на телефоне.
+- **Тексты интерфейса — по-английски**, предложением, глаголом: «Publish and get the code», «Download CSV».
+- Пушить, деплоить и коммитить — только по явной просьбе владельца. Зависимости — с точной версией (`npm install -E`), затем `npm audit`.

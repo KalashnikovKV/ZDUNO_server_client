@@ -1,0 +1,48 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { errorMessage, errorStatus, useQuizQuery } from '../api/api';
+import { Editor } from '../components/Editor';
+import { Overview } from '../components/Overview';
+import { PageSheet } from '../components/PageSheet';
+
+export function QuizPage() {
+  const id = useParams().id ?? '';
+  const valid = /^[0-9a-f-]{36}$/i.test(id);
+  const { data: quiz, error, isLoading, refetch } = useQuizQuery(id, { skip: !valid });
+  // Bumped to start the editor again from the server's version (someone else saved meanwhile).
+  const [generation, setGeneration] = useState(0);
+
+  if (!valid || errorStatus(error) === 404 || errorStatus(error) === 400) {
+    return (
+      <PageSheet title="Quiz not found">
+        <div className="px-5 py-8 sm:px-8">
+          <p className="text-graphite-soft">It may have been deleted, or it belongs to another company.</p>
+          <Link to="/quizzes" className="btn btn-secondary mt-5">
+            All quizzes
+          </Link>
+        </div>
+      </PageSheet>
+    );
+  }
+  if (error) {
+    return (
+      <p role="alert" className="notice" data-tone="error">
+        {errorMessage(error)}
+      </p>
+    );
+  }
+  if (isLoading || !quiz) return <p className="text-graphite-soft">Loading the quiz…</p>;
+  // The editor keeps its own draft; a new key resets it when another quiz opens or reloads.
+  return quiz.status === 'draft' ? (
+    <Editor
+      key={`${quiz.id}:${generation}`}
+      quiz={quiz}
+      onReload={async () => {
+        await refetch();
+        setGeneration((count) => count + 1);
+      }}
+    />
+  ) : (
+    <Overview quiz={quiz} />
+  );
+}

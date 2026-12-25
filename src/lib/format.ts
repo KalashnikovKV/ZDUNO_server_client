@@ -1,0 +1,57 @@
+import type { EndedBy } from '../api/api';
+
+/** 300 → "5 min", 90 → "1 min 30 s", 45 → "45 s" */
+export function duration(seconds: number): string {
+  const safe = Math.max(0, Math.round(seconds));
+  const minutes = Math.floor(safe / 60);
+  const rest = safe % 60;
+  if (!minutes) return `${rest} s`;
+  return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
+}
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** "Today, 14:05", "Yesterday, 09:12" or "3 Dec 2026". */
+export function when(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const days = Math.floor(
+    (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) -
+      Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())) /
+      86_400_000,
+  );
+  if (days === 0) return `Today, ${timeFormat.format(date)}`;
+  if (days === 1) return `Yesterday, ${timeFormat.format(date)}`;
+  return dateFormat.format(date);
+}
+
+export const plural = (count: number, one: string, many = `${one}s`) =>
+  `${count} ${count === 1 ? one : many}`;
+
+/** Time limits offered in the editor, in seconds. */
+export const TIME_LIMITS = [
+  30, 60, 90, 120, 180, 240, 300, 420, 600, 900, 1200, 1800, 2700, 3600, 5400, 7200,
+];
+
+/** Pass marks offered in the editor, in percent of the points. */
+export const PASS_MARKS = [50, 60, 70, 75, 80, 90, 100];
+
+/** Points needed to pass, for showing next to the mark; the server makes the actual decision. */
+export const pointsToPass = (passPercent: number, maxScore: number) =>
+  Math.ceil((passPercent * maxScore) / 100);
+
+/** "https://quiz.example.com/q/AB3X9K" shown without the scheme: "quiz.example.com/q/AB3X9K". */
+export const bareUrl = (url: string) => url.replace(/^https?:\/\//, '');
+
+/** How a finished sheet ended, in the words the results table uses. */
+export function endedInWords(endedBy: EndedBy | null): string {
+  if (endedBy === 'time_up') return 'Time ran out';
+  if (endedBy === 'closed') return 'Quiz closed';
+  return 'Handed in';
+}
+
+/** The start of a long text for a one-line mention: "Which extinguisher is safe on…" */
+export function clip(text: string, max = 40): string {
+  const flat = text.replace(/\s+/g, ' ');
+  return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
+}

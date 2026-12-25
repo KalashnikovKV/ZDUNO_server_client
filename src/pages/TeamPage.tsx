@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Loading } from '../ui/Loading';
 import {
   errorDetails,
   errorMessage,
@@ -67,7 +68,7 @@ export function TeamPage() {
             {errorMessage(error)}
           </p>
         ) : isLoading || !team ? (
-          <p className="px-5 py-8 text-graphite-soft sm:px-8">Loading the team…</p>
+          <Loading />
         ) : (
           <ul className="band-rows mt-4">
             {team.map((member) => {

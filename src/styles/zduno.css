@@ -47,16 +47,19 @@
 /*
  * Dark mode: one variant for both triggers, so the dark tokens are written once. It matches when
  * <html data-mode="dark">, or when the device asks for dark and <html data-mode> is not "light".
- * `dark:` utilities in markup follow the same rule.
+ * `dark:` utilities in markup follow the same rule. Screen only: paper is white, so a printed
+ * result, poster or results table always comes out in the light inks.
  */
 @custom-variant dark {
-  @media (prefers-color-scheme: dark) {
+  @media screen and (prefers-color-scheme: dark) {
     &:where(:root:not([data-mode='light']), :root:not([data-mode='light']) *) {
       @slot;
     }
   }
-  &:where([data-mode='dark'], [data-mode='dark'] *) {
-    @slot;
+  @media screen {
+    &:where([data-mode='dark'], [data-mode='dark'] *) {
+      @slot;
+    }
   }
 }
 
@@ -126,7 +129,16 @@
     color-scheme: dark;
   }
 }
-:root[data-theme='ink'] {
+/* The twins also apply to an element with its own data-theme: the swatches in Account. */
+[data-theme='form'] {
+  @variant dark {
+    --color-form: #74c79c;
+    --color-form-strong: #99dab6;
+    --color-form-tint: #243128;
+    --color-form-line: #4a6b55;
+  }
+}
+[data-theme='ink'] {
   @variant dark {
     --color-form: #8fb3ea;
     --color-form-strong: #b0caf2;
@@ -134,7 +146,7 @@
     --color-form-line: #4a6189;
   }
 }
-:root[data-theme='plum'] {
+[data-theme='plum'] {
   @variant dark {
     --color-form: #b7a4ea;
     --color-form-strong: #d0c4f3;
@@ -142,7 +154,7 @@
     --color-form-line: #5d5487;
   }
 }
-:root[data-theme='slate'] {
+[data-theme='slate'] {
   @variant dark {
     --color-form: #b0bccb;
     --color-form-strong: #cad3de;
@@ -150,7 +162,7 @@
     --color-form-line: #5d6670;
   }
 }
-:root[data-theme='teal'] {
+[data-theme='teal'] {
   @variant dark {
     --color-form: #74c9d1;
     --color-form-strong: #9adbe0;

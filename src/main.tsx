@@ -5,6 +5,7 @@ import './styles/stamp.css';
 import './styles/shell.css';
 import './styles/states.css';
 import './styles/title-page.css';
+import './styles/marks.css';
 import { setupListeners } from '@reduxjs/toolkit/query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

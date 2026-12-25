@@ -938,16 +938,62 @@ describe('one participant’s sheet', () => {
     const [first, second, third] = [
       ...screen.getByRole('list', { name: 'Answers' }).children,
     ] as HTMLElement[];
-    expect(within(first!).getByRole('img', { name: 'Wrong' })).toBeInTheDocument();
+    expect(within(first!).getByText('Wrong, 0 points')).toBeInTheDocument();
     expect(within(first!).getByText(/The stairs/).textContent).toBe('The stairs, correct answer');
     expect(within(first!).getByText(/The lift/).textContent).toBe('The lift, marked');
-    expect(within(second!).getByRole('img', { name: 'Correct' })).toBeInTheDocument();
+    expect(within(second!).getByText('Correct, 2 points')).toBeInTheDocument();
     expect(within(second!).getByText('112')).toBeInTheDocument();
     expect(within(second!).getByText('112 / 1-1-2')).toBeInTheDocument();
-    expect(within(third!).getByRole('img', { name: 'No answer' })).toBeInTheDocument();
+    expect(within(third!).getByText('No answer')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('link', { name: 'Back to results' }));
     expect(router.state.location.pathname).toBe(`/quizzes/${QUIZ_ID}`);
+  });
+
+  it('is checked like a paper test: numbers in the margin, pen marks hidden, meaning in text', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}/attempts/a1`]: () => json(200, beaSheet()),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}/sheets/a1`);
+    const list = await screen.findByRole('list', { name: 'Answers' });
+    const [first, second, third] = [...list.children] as HTMLElement[];
+
+    // Printed numbers "01." behind the margin rule; a screen reader hears "Question 1".
+    expect(list.parentElement).toHaveClass('sheet-gutter');
+    expect(within(first!).getByText('01.')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(first!).getByText('Question 1')).toHaveClass('sr-only');
+    expect(within(third!).getByText('03.')).toBeInTheDocument();
+
+    // Every pen mark is decorative: no image roles, the verdict is text.
+    expect(within(list).queryAllByRole('img')).toHaveLength(0);
+    for (const svg of list.querySelectorAll('svg')) expect(svg).toHaveAttribute('aria-hidden', 'true');
+
+    // A tick or cross in each margin; a bracket only beside the wrong answer.
+    for (const row of [first!, second!, third!])
+      expect(row.querySelectorAll(':scope > div:first-child svg')).toHaveLength(1);
+    expect(first!.querySelectorAll('[data-mark="bracket"]')).toHaveLength(1);
+    expect(second!.querySelector('[data-mark="bracket"]')).toBeNull();
+    expect(third!.querySelector('[data-mark="bracket"]')).toBeNull();
+
+    // The key is underlined in pen, the participant's wrong choice is not.
+    expect(
+      within(first!)
+        .getByText(/The stairs/)
+        .querySelector('[data-mark="underline"]'),
+    ).not.toBeNull();
+    expect(
+      within(first!)
+        .getByText(/The lift/)
+        .querySelector('[data-mark="underline"]'),
+    ).toBeNull();
+    expect(within(second!).getByText('112 / 1-1-2').querySelector('[data-mark="underline"]')).not.toBeNull();
+
+    // The grader's sign-off with the total at the foot of the sheet.
+    const signOff = list.parentElement!.querySelector('footer')!;
+    expect(within(signOff).getByText(/^Total: 2 of 2 points/)).toHaveClass('sr-only');
+    expect(within(signOff).getByText('2/2')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(signOff).getByText('Total, checked against the key')).toBeInTheDocument();
   });
 
   it('says when the time ran out or the quiz closed, as the server recorded it', async () => {
@@ -979,9 +1025,11 @@ describe('one participant’s sheet', () => {
     renderAt(`/quizzes/${QUIZ_ID}/sheets/a1`);
     expect(await screen.findByText(/still answering, 41 s so far/)).toBeInTheDocument();
     expect(screen.getByText('Not answered yet')).toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: 'No answer' })).not.toBeInTheDocument();
-    // Answers already marked keep their grade.
-    expect(screen.getByRole('img', { name: 'Wrong' })).toBeInTheDocument();
+    expect(screen.queryByText('No answer')).not.toBeInTheDocument();
+    // Answers already marked keep their grade; the sheet is not signed off yet.
+    expect(screen.getByText('Wrong, 0 points')).toBeInTheDocument();
+    expect(screen.getByText(/Not checked yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Total:/)).not.toBeInTheDocument();
   });
 
   it('says so when the sheet is gone', async () => {

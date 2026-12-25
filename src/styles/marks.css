@@ -1,0 +1,50 @@
+/*
+ * A checked sheet: the grader's marks around the answers (AttemptPage). See DESIGN.md.
+ * Positions only; the strokes themselves are .pen-stroke in zduno.css.
+ */
+
+/* The margin rule: one form-ink line down the sheet, between the question numbers and the answers.
+   Its offset matches the number column (2.75rem on phones, 3.5rem from sm). */
+.sheet-gutter {
+  background: linear-gradient(var(--color-form-line), var(--color-form-line)) 2.75rem 0 / 1px 100% no-repeat;
+}
+@media (min-width: 40rem) {
+  .sheet-gutter {
+    background-position: 3.5rem 0;
+  }
+}
+
+/* A wrong answer: the bracket stands in the gap between the margin rule and the answer. */
+.mark-bracketed {
+  position: relative;
+}
+.mark-bracketed > .pen-bracket {
+  position: absolute;
+  top: 0;
+  left: -0.875rem;
+  width: 0.625rem;
+  height: 100%;
+}
+
+/* The key's answer: underlined in pen, the line following the text's width. */
+.mark-underlined {
+  position: relative;
+  display: inline-block;
+}
+.mark-underlined > .pen-underline {
+  position: absolute;
+  left: -0.125rem;
+  bottom: -0.3em;
+  width: calc(100% + 0.25rem);
+  height: 0.45em;
+}
+
+/* The grader's sign-off: the total in pen sitting on a graphite line, the printed label below. */
+.sign-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  min-width: 12rem;
+  padding: 0 0.25rem 0.125rem;
+  border-bottom: 1px solid var(--color-graphite);
+}

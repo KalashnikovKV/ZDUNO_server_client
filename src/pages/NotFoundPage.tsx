@@ -3,11 +3,11 @@ import { PageSheet } from '../components/PageSheet';
 
 export function NotFoundPage() {
   return (
-    <PageSheet title="Page not found">
+    <PageSheet title="No form at this address.">
       <div className="px-5 py-8 sm:px-8">
         <p className="text-graphite-soft">This address does not lead anywhere in the panel.</p>
         <Link to="/quizzes" className="btn btn-secondary mt-5">
-          All quizzes
+          Back to all quizzes
         </Link>
       </div>
     </PageSheet>

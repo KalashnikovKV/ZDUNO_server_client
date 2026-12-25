@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Loading } from '../ui/Loading';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { errorMessage, useQuizzesQuery, type QuizStatus } from '../api/api';
 import { PageSheet } from '../components/PageSheet';
@@ -103,10 +104,17 @@ export function QuizzesPage() {
           {errorMessage(error)}
         </p>
       ) : !quizzes || !shown ? (
-        <p className="px-5 py-10 text-graphite-soft sm:px-8">Loading quizzes…</p>
+        <Loading className="px-5 py-10 sm:px-8" />
       ) : quizzes.length === 0 ? (
         <div className="px-5 py-12 sm:px-8">
-          <h2 className="text-2xl">{filter === 'all' ? 'No quizzes yet' : 'Nothing here'}</h2>
+          <div className="blank-rows" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <h2 className="text-2xl">
+            {filter === 'all' ? 'No quizzes on file.' : 'No quizzes with this status'}
+          </h2>
           <p className="mt-1 max-w-[52ch] text-graphite-soft">
             {filter === 'all'
               ? 'Start from a ready-made template or a blank sheet. You can change every question before publishing.'

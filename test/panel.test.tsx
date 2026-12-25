@@ -189,7 +189,7 @@ describe('the quiz list', () => {
     expect(within(rows[1]!).getByText(', 1 participant')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('radio', { name: 'Closed' }));
-    expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'No quizzes with this status' })).toBeInTheDocument();
     expect(calls.map((c) => new URL(c.url).search)).toContain('?status=closed');
   });
 });
@@ -1512,5 +1512,39 @@ describe('the team', () => {
     expect(await screen.findByText('abcd-efgh-jkmn-pqrs')).toBeInTheDocument();
     const add = calls.find((c) => c.method === 'POST')!;
     expect(await add.json()).toEqual({ name: 'Ed', email: 'ed@acme.test', role: 'editor' });
+  });
+});
+
+describe('empty, loading and missing states', () => {
+  it('prints an empty list as blank rows with a calm line', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      'GET /api/quizzes': () => json(200, []),
+    });
+    const { container } = render(
+      <Provider store={makeStore()}>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/quizzes'] })} />
+      </Provider>,
+    );
+    expect(await screen.findByRole('heading', { name: 'No quizzes on file.' })).toBeInTheDocument();
+    expect(container.querySelector('.blank-rows')).not.toBeNull();
+  });
+
+  it('announces loading once through a status region', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      'GET /api/quizzes': () => new Promise<Response>(() => {}),
+    });
+    renderAt('/quizzes');
+    await waitFor(() =>
+      expect(screen.getAllByRole('status').some((el) => el.classList.contains('loading-rows'))).toBe(true),
+    );
+  });
+
+  it('points an unknown address back to the quiz list', async () => {
+    mockApi({ 'GET /api/auth/me': () => json(200, ME) });
+    renderAt('/nowhere');
+    expect(await screen.findByRole('heading', { name: 'No form at this address.' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to all quizzes' })).toHaveAttribute('href', '/quizzes');
   });
 });

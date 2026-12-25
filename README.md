@@ -14,7 +14,7 @@
 ![Redux Toolkit](https://img.shields.io/badge/RTK_Query-2.17-2F7D55?logo=redux&logoColor=white)
 ![Vite 8](https://img.shields.io/badge/Vite-8-2B2E33?logo=vite&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind-4-2F7D55?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-86_passing-2F7D55)
+![Tests](https://img.shields.io/badge/tests-102_passing-2A7350)
 ![npm audit](https://img.shields.io/badge/npm_audit-0_vulnerabilities-2F7D55)
 
 [Возможности](#возможности) · [Запуск](#запуск) · [Дизайн](#дизайн) · [Безопасность](#безопасность) · [Разработка](#разработка)
@@ -164,9 +164,9 @@ src/
 │                 ChoiceBubbles, ConfirmDialog, QrCode, StatusStamp, CopyButton
 ├── api/          api.ts — все эндпоинты RTK Query
 ├── lib/          editor (черновик ↔ API), format, navigation (safeNext), theme (цвет компании), mode (светлая/тёмная)
-└── styles/       zduno.css — токены и классы дизайн-системы
+└── styles/       zduno.css — токены и классы дизайн-системы; рядом CSS отдельных экранов (shell, present, print…)
 nginx/            конфиг и заголовки безопасности для образа
-test/             panel.test.tsx (сценарии), units.test.ts, api-mock.ts
+test/             panel.test.tsx (сценарии), office.test.tsx, title.test.tsx, units.test.ts, api-mock.ts
 ```
 
 </details>

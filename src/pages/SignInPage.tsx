@@ -6,8 +6,10 @@ import { useFormCheck } from '../lib/formCheck';
 import { safeNext } from '../lib/navigation';
 import { Field } from '../ui/Field';
 import { PasswordInput } from '../ui/PasswordInput';
+import { useDocumentTitle } from '../lib/title';
 
 export function SignInPage() {
+  useDocumentTitle('Sign in · ZDUNO');
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { data: me } = useMeQuery();

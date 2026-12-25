@@ -16,10 +16,12 @@ import { useFormCheck } from '../lib/formCheck';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { CopyButton } from '../ui/CopyButton';
 import { Field } from '../ui/Field';
+import { useDocumentTitle } from '../lib/title';
 
 const ROLE_LABEL: Record<Role, string> = { owner: 'Owner', editor: 'Editor' };
 
 export function TeamPage() {
+  useDocumentTitle('Team · ZDUNO');
   const { data: me } = useMeQuery();
   const { data: team, error, isLoading } = useTeamQuery();
   const owner = me?.user.role === 'owner';

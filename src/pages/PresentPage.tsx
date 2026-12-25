@@ -5,6 +5,7 @@ import { useFullscreen } from '../lib/fullscreen';
 import { handedIn } from '../lib/ranking';
 import { Logo } from '../ui/Logo';
 import { QrCode } from '../ui/QrCode';
+import { useDocumentTitle } from '../lib/title';
 
 /** For the projector: the code, the link, a QR code, and who has joined. */
 export function PresentPage() {
@@ -19,6 +20,13 @@ export function PresentPage() {
   });
   const live = (results?.quiz.status ?? quiz?.status) === 'published';
   const fullscreen = useFullscreen();
+  useDocumentTitle(
+    quiz
+      ? live && quiz.accessCode
+        ? `Code ${quiz.accessCode} · ${quiz.title} · ZDUNO`
+        : `${quiz.title} · ZDUNO`
+      : undefined,
+  );
 
   if (error) {
     return (

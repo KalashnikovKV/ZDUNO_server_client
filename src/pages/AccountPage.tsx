@@ -225,16 +225,8 @@ function SheetColour({ current, canChange }: { current: Theme; canChange: boolea
                 }}
                 className="peer sr-only"
               />
-              {/* The swatch carries its own data-theme, so bg-form is that ink. Green is the
-                  default and has no block of its own: under another ink on <html> it would
-                  inherit that one, hence the fixed value (the same as --color-form). */}
-              <span
-                data-theme={theme.value}
-                aria-hidden="true"
-                className={`size-6 shrink-0 rounded-full border border-graphite/30 outline-2 outline-offset-2 outline-transparent peer-checked:outline-graphite ${
-                  theme.value === 'form' ? 'bg-[#2f7d55]' : 'bg-form'
-                }`}
-              />
+              {/* The proof carries its own data-theme, so it prints in that ink (see shell.css). */}
+              <span data-theme={theme.value} aria-hidden="true" className="proof" />
               <span
                 className={`rounded-[4px] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-form ${
                   picked === theme.value ? 'font-medium' : 'text-graphite-soft'

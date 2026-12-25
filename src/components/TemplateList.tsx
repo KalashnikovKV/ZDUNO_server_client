@@ -67,7 +67,7 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
                 {template.source === 'company' ? (
                   <button
                     type="button"
-                    className="btn btn-quiet text-pen!"
+                    className="btn btn-quiet row-action"
                     onClick={() => setToDelete(template)}
                   >
                     Delete

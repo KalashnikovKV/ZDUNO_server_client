@@ -284,10 +284,8 @@ describe('editing a draft', () => {
     expect(await screen.findByRole('heading', { name: 'No questions yet' })).toBeInTheDocument();
     // The title is an input, so a hidden h1 names the page; the logo link is named by what it shows.
     expect(screen.getByRole('heading', { level: 1, name: 'Draft: Fire safety drill' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^ZDUNO, ?Acme, all quizzes$/ })).toHaveAttribute(
-      'href',
-      '/quizzes',
-    );
+    expect(screen.getByRole('link', { name: /^ZDUNO, ?all quizzes$/ })).toHaveAttribute('href', '/quizzes');
+    expect(screen.getByText('Company').nextSibling).toHaveTextContent('Acme');
 
     await userEvent.click(screen.getByRole('button', { name: 'One answer' }));
     const question = screen.getByRole('listitem', { name: 'Question 1' });

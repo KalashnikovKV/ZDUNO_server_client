@@ -121,7 +121,7 @@ export function TeamPage() {
                       </button>
                       <button
                         type="button"
-                        className="btn btn-quiet text-pen!"
+                        className="btn btn-quiet row-action"
                         onClick={() => setToRemove(member)}
                       >
                         Remove

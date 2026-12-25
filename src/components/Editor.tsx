@@ -27,6 +27,7 @@ import {
 import { clip, duration, PASS_MARKS, plural, pointsToPass, TIME_LIMITS } from '../lib/format';
 import { useMediaQuery } from '../lib/media';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { OfficeBox } from '../ui/OfficeBox';
 import { StatusStamp } from '../ui/StatusStamp';
 import { QuestionEditor } from './QuestionEditor';
 
@@ -594,22 +595,14 @@ export function Editor({
       </section>
 
       <aside className="sheet p-5 lg:sticky lg:top-6" aria-label="Save and publish">
-        <dl className="grid grid-cols-3 gap-2 lg:grid-cols-1">
-          <div>
-            <dt className="label">Questions</dt>
-            <dd className="condensed tabular text-2xl font-semibold">{draft.questions.length}</dd>
-          </div>
-          <div>
-            <dt className="label">Points</dt>
-            <dd className="condensed tabular text-2xl font-semibold">{maxScore}</dd>
-          </div>
-          <div>
-            <dt className="label">Unfinished</dt>
-            <dd className={`condensed tabular text-2xl font-semibold ${unfinished ? 'text-pen' : ''}`}>
-              {unfinished}
-            </dd>
-          </div>
-        </dl>
+        <OfficeBox
+          className="w-full"
+          figures={[
+            { label: 'Questions', value: draft.questions.length, main: true },
+            { label: 'Points', value: maxScore },
+            { label: 'Unfinished', value: unfinished, flag: unfinished > 0 },
+          ]}
+        />
         {wide ? actions : null}
         <div className="mt-5 grid gap-1 border-t border-form-line pt-4">
           <button

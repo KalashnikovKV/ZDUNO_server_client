@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Loading } from '../ui/Loading';
 import { useNavigate } from 'react-router-dom';
 import {
   errorMessage,
@@ -32,8 +33,7 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
       </p>
     );
   }
-  if (isLoading || !templates)
-    return <p className="px-5 py-8 text-graphite-soft sm:px-8">Loading templates…</p>;
+  if (isLoading || !templates) return <Loading />;
 
   return (
     <>
@@ -120,6 +120,6 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
 function TemplatePreview({ id }: { id: string }) {
   const { data, error, isLoading } = useTemplateQuery(id);
   if (error) return <p className="mt-3 text-pen">{errorMessage(error)}</p>;
-  if (isLoading || !data) return <p className="mt-3 text-graphite-soft">Loading questions…</p>;
+  if (isLoading || !data) return <Loading className="mt-3" />;
   return <KeyPreview questions={data.questions} className="mt-4" />;
 }

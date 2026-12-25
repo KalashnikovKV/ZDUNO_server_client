@@ -1,4 +1,5 @@
 import { memo, useCallback, useState } from 'react';
+import { Loading } from '../ui/Loading';
 import { Link } from 'react-router-dom';
 import {
   errorMessage,
@@ -39,7 +40,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
       </p>
     );
   }
-  if (isLoading || !data) return <p className="text-graphite-soft">Loading results…</p>;
+  if (isLoading || !data) return <Loading />;
 
   const { summary } = data;
   const tiles: [string, string][] = [
@@ -104,7 +105,12 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
 
         {data.attempts.length === 0 ? (
           <div className="px-5 py-10 sm:px-8">
-            <h3 className="text-xl">No sheets yet</h3>
+            <div className="blank-rows" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+            <h3 className="text-xl">No sheets handed in.</h3>
             <p className="text-graphite-soft">
               {live
                 ? 'Share the code or open the presenter screen; sheets appear here as people join.'

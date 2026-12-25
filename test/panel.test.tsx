@@ -1985,3 +1985,37 @@ describe('a new organizer’s first steps', () => {
     expect(swatch?.className).not.toMatch(/#2f7d55/i);
   });
 });
+
+describe('empty, loading and missing states', () => {
+  it('prints an empty list as blank rows with a calm line', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      'GET /api/quizzes': () => json(200, []),
+    });
+    const { container } = render(
+      <Provider store={makeStore()}>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/quizzes'] })} />
+      </Provider>,
+    );
+    expect(await screen.findByRole('heading', { name: 'No quizzes on file.' })).toBeInTheDocument();
+    expect(container.querySelector('.blank-rows')).not.toBeNull();
+  });
+
+  it('announces loading once through a status region', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      'GET /api/quizzes': () => new Promise<Response>(() => {}),
+    });
+    renderAt('/quizzes');
+    await waitFor(() =>
+      expect(screen.getAllByRole('status').some((el) => el.classList.contains('loading-rows'))).toBe(true),
+    );
+  });
+
+  it('points an unknown address back to the quiz list', async () => {
+    mockApi({ 'GET /api/auth/me': () => json(200, ME) });
+    renderAt('/nowhere');
+    expect(await screen.findByRole('heading', { name: 'No form at this address.' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to all quizzes' })).toHaveAttribute('href', '/quizzes');
+  });
+});

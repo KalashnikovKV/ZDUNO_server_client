@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Loading } from '../ui/Loading';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, errorStatus, useQuizQuery } from '../api/api';
 import { Editor } from '../components/Editor';
@@ -33,7 +34,7 @@ export function QuizPage() {
       </p>
     );
   }
-  if (isLoading || !quiz) return <p className="text-graphite-soft">Loading the quiz…</p>;
+  if (isLoading || !quiz) return <Loading />;
   // The editor keeps its own draft; a new key resets it when another quiz opens or reloads.
   return quiz.status === 'draft' ? (
     <Editor

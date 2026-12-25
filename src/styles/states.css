@@ -1,0 +1,44 @@
+.loading-rows {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 34rem;
+}
+.loading-rows-line {
+  display: block;
+  height: 0;
+  border-bottom: 2px solid var(--color-form-line);
+  transform-origin: left;
+  animation: rows-print 260ms ease-out both;
+}
+.loading-rows-line:nth-of-type(2) {
+  width: 82%;
+}
+.loading-rows-line:nth-of-type(3) {
+  width: 58%;
+}
+@keyframes rows-print {
+  from {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+/* An empty list prints the shared .blank-rows (zduno.css), narrower, the lower rows shorter. */
+.blank-rows {
+  max-width: 34rem;
+  margin-bottom: 1.25rem;
+}
+.blank-rows > :nth-child(2) {
+  width: 82%;
+}
+.blank-rows > :nth-child(3) {
+  width: 58%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-rows-line {
+    animation: none;
+  }
+}

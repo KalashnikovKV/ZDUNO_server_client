@@ -36,13 +36,18 @@ export function PresentPage() {
   const top = handedIn(results?.attempts ?? []).slice(0, 5);
 
   return (
-    <main className="flex min-h-dvh flex-col bg-sheet">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-graphite px-6 py-4 sm:px-12">
+    <main className="poster flex min-h-dvh flex-col bg-sheet">
+      <header className="poster-head flex flex-wrap items-center justify-between gap-4 border-b-2 border-graphite px-6 py-4 sm:px-12">
         <div className="flex min-w-0 items-baseline gap-4">
           <Logo className="text-[2.25rem]" />
           <span className="condensed truncate text-xl text-graphite-soft">{me.company.name}</span>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="no-print flex flex-wrap gap-2">
+          {live ? (
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+              Print poster
+            </button>
+          ) : null}
           {fullscreen.supported ? (
             <button type="button" className="btn btn-secondary" onClick={fullscreen.toggle}>
               {fullscreen.active ? 'Exit full screen' : 'Full screen'}
@@ -54,12 +59,14 @@ export function PresentPage() {
         </div>
       </header>
 
-      <div className="grid flex-1 items-center gap-10 px-6 py-10 sm:px-12 lg:grid-cols-[1fr_auto] lg:gap-16">
+      <div className="poster-body grid flex-1 items-center gap-10 px-6 py-10 sm:px-12 lg:grid-cols-[1fr_auto] lg:gap-16">
         <div className="min-w-0">
           <h1 className="text-[clamp(2.25rem,4.5vw,4rem)]">{quiz.title}</h1>
           {live && quiz.accessCode ? (
             <>
-              <p className="label mt-8 text-xl!">Open {bareUrl(me.participantAppUrl)} and type the code</p>
+              <p className="label poster-line mt-8 text-xl!">
+                Open {bareUrl(me.participantAppUrl)} and type the code
+              </p>
               <p
                 className="mt-3 flex gap-[clamp(0.4rem,1vw,1rem)]"
                 role="img"
@@ -69,7 +76,7 @@ export function PresentPage() {
                   <span
                     key={index}
                     aria-hidden="true"
-                    className="char-box h-[clamp(4.5rem,11vw,9rem)]! w-[clamp(3.6rem,8.5vw,7rem)]! border-2! text-[clamp(3rem,7.5vw,6.25rem)]!"
+                    className="char-box h-[clamp(4.5rem,11vw,9rem)]! w-[clamp(3.6rem,8.5vw,7rem)]! border-2! text-[clamp(3rem,7.5vw,6.25rem)]! print:h-[40mm]! print:w-[29mm]! print:border-black! print:text-[54pt]!"
                   >
                     {char}
                   </span>
@@ -85,7 +92,7 @@ export function PresentPage() {
             <QrCode
               value={link}
               label={`QR code for ${bareUrl(link)}`}
-              className="h-[clamp(12rem,24vw,22rem)] w-[clamp(12rem,24vw,22rem)] rounded-[4px] border border-form-line"
+              className="h-[clamp(12rem,24vw,22rem)] w-[clamp(12rem,24vw,22rem)] rounded-[4px] border border-form-line print:h-[150mm]! print:w-[150mm]! print:border-0!"
             />
             <figcaption className="mt-2 text-center text-lg text-graphite-soft">
               or scan with a phone camera
@@ -94,7 +101,7 @@ export function PresentPage() {
         ) : null}
       </div>
 
-      <footer className="grid gap-6 border-t-2 border-graphite px-6 py-6 sm:px-12 md:grid-cols-[auto_1fr] md:items-start">
+      <footer className="no-print grid gap-6 border-t-2 border-graphite px-6 py-6 sm:px-12 md:grid-cols-[auto_1fr] md:items-start">
         <p className="condensed text-[1.75rem] font-semibold leading-tight" role="status" aria-live="polite">
           {results ? plural(results.summary.participants, 'person', 'people') : '0 people'} joined
           <span className="block text-xl font-normal text-graphite-soft">

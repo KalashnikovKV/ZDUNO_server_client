@@ -35,8 +35,15 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
 
   const { summary } = data;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+    <div className="results-print grid grid-cols-[minmax(0,1fr)] gap-5">
       <section className="sheet" aria-labelledby="results-title">
+        <div className="print-only print-title">
+          <p className="print-title-name">{data.quiz.title}</p>
+          <p>
+            Results{data.quiz.accessCode ? ` · Code ${data.quiz.accessCode}` : ''} · Printed{' '}
+            {new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).format(new Date())}
+          </p>
+        </div>
         <header className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-graphite px-5 pb-4 pt-6 sm:px-8">
           <div>
             <h2 id="results-title" className="text-[1.75rem]">
@@ -46,9 +53,14 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
               {live ? 'Updates every few seconds while the quiz is live.' : 'Final: the quiz is closed.'}
             </p>
           </div>
-          <a className="btn btn-secondary" href={`/api/quizzes/${quizId}/results.csv`} download>
-            Download CSV
-          </a>
+          <div className="no-print flex flex-wrap gap-2">
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+              Print results
+            </button>
+            <a className="btn btn-secondary" href={`/api/quizzes/${quizId}/results.csv`} download>
+              Download CSV
+            </a>
+          </div>
         </header>
 
         {error ? (
@@ -113,7 +125,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
                     Sheet
                   </th>
                   {owner ? (
-                    <th scope="col" className="pr-3! sm:pr-6!">
+                    <th scope="col" className="no-print pr-3! sm:pr-6!">
                       <span className="sr-only">Remove</span>
                     </th>
                   ) : null}
@@ -167,7 +179,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
                       )}
                     </td>
                     {owner ? (
-                      <td className="py-1! pr-3! text-right sm:pr-6!">
+                      <td className="no-print py-1! pr-3! text-right sm:pr-6!">
                         <button
                           type="button"
                           className="btn btn-quiet min-h-9 px-2 text-base font-medium text-graphite-soft"
@@ -190,7 +202,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
       </section>
 
       {data.questions.length ? (
-        <section className="sheet" aria-labelledby="items-title">
+        <section className="sheet no-print" aria-labelledby="items-title">
           <header className="border-b-2 border-graphite px-5 pb-4 pt-6 sm:px-8">
             <h2 id="items-title" className="text-[1.75rem]">
               Question by question

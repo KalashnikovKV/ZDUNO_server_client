@@ -16,8 +16,10 @@ import { chooseMode, MODES, storedMode, type Mode } from '../lib/mode';
 import { THEMES, themeOf, usePreviewTheme } from '../lib/theme';
 import { ChoiceBubbles } from '../ui/ChoiceBubbles';
 import { Field } from '../ui/Field';
+import { useDocumentTitle } from '../lib/title';
 
 export function AccountPage() {
+  useDocumentTitle('Account · ZDUNO');
   const { data: me } = useMeQuery();
   if (!me) return null;
   return (

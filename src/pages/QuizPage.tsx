@@ -5,6 +5,7 @@ import { errorMessage, errorStatus, useQuizQuery } from '../api/api';
 import { Editor } from '../components/Editor';
 import { Overview } from '../components/Overview';
 import { PageSheet } from '../components/PageSheet';
+import { useDocumentTitle } from '../lib/title';
 
 export function QuizPage() {
   const id = useParams().id ?? '';
@@ -14,6 +15,7 @@ export function QuizPage() {
   const [generation, setGeneration] = useState(0);
   // Set when this page published the quiz: the live page then takes focus and says so.
   const [justPublished, setJustPublished] = useState(false);
+  useDocumentTitle(quiz ? `${quiz.title} · ZDUNO` : undefined);
 
   if (!valid || errorStatus(error) === 404 || errorStatus(error) === 400) {
     return (

@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import { Navigate, type RouteObject } from 'react-router-dom';
+import { FocusOnNavigate } from './components/FocusOnNavigate';
 import { RequireAuth } from './components/RequireAuth';
 import { Shell } from './components/Shell';
 import { AttemptPage } from './pages/AttemptPage';
@@ -60,5 +61,14 @@ const routeList: RouteObject[] = [
   },
 ];
 
-/** Every page breaks into a calm page of our own, not the router's developer message. */
-export const routes: RouteObject[] = routeList.map((route) => ({ ...route, errorElement: <RouteError /> }));
+/**
+ * Every page breaks into a calm page of our own, not the router's developer message. Focus moves to
+ * the new page's heading after a navigation (FocusOnNavigate), unless the page already placed it.
+ */
+export const routes: RouteObject[] = [
+  {
+    element: <FocusOnNavigate />,
+    errorElement: <RouteError />,
+    children: routeList.map((route) => ({ ...route, errorElement: <RouteError /> })),
+  },
+];

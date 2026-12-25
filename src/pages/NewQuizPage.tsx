@@ -5,8 +5,10 @@ import { PageSheet } from '../components/PageSheet';
 import { TemplateList } from '../components/TemplateList';
 import { duration, TIME_LIMITS } from '../lib/format';
 import { Field } from '../ui/Field';
+import { useDocumentTitle } from '../lib/title';
 
 export function NewQuizPage() {
+  useDocumentTitle('New quiz · ZDUNO');
   const navigate = useNavigate();
   const [create, { isLoading, error }] = useCreateQuizMutation();
   const [title, setTitle] = useState('');

@@ -174,6 +174,7 @@ export function PresentPage() {
 
       <CloseQuizDialog
         quizId={quiz.id}
+        marksOnClose={quiz.feedback === 'after_close'}
         open={closing}
         onCancel={() => setClosing(false)}
         onDone={() => setClosing(false)}

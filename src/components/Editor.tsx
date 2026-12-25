@@ -5,11 +5,13 @@ import {
   errorDetails,
   errorMessage,
   errorStatus,
+  ID_LABEL_MAX,
   useDeleteQuizMutation,
   usePublishQuizMutation,
   useSaveAsTemplateMutation,
   useSaveQuestionsMutation,
   useUpdateQuizMutation,
+  type Feedback,
   type QuestionType,
   type QuizDetail,
 } from '../api/api';
@@ -24,9 +26,13 @@ import {
   withKeys,
   type DraftQuestion,
 } from '../lib/editor';
+import { answersCanLeak, FEEDBACK_OPTIONS } from '../lib/feedback';
+import { useFormCheck } from '../lib/formCheck';
 import { clip, duration, PASS_MARKS, plural, pointsToPass, TIME_LIMITS } from '../lib/format';
 import { useMediaQuery } from '../lib/media';
+import { ChoiceBubbles } from '../ui/ChoiceBubbles';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { Field } from '../ui/Field';
 import { OfficeBox } from '../ui/OfficeBox';
 import { StatusStamp } from '../ui/StatusStamp';
 import { QuestionEditor } from './QuestionEditor';
@@ -36,6 +42,10 @@ interface Draft {
   description: string;
   timeLimitSeconds: number;
   passPercent: number | null;
+  feedback: Feedback;
+  /** Ask for an ID under the name; the label is kept while the box is unticked. */
+  askId: boolean;
+  idLabel: string;
   questions: DraftQuestion[];
 }
 
@@ -44,8 +54,13 @@ interface Snapshot {
   description: string;
   timeLimitSeconds: number;
   passPercent: number | null;
+  feedback: Feedback;
+  participantIdLabel: string | null;
   questions: unknown[];
 }
+
+/** What the ID field is called until the organizer names it otherwise. */
+const DEFAULT_ID_LABEL = 'Employee number';
 
 /** A newer version from a colleague (412) or a quiz they published meanwhile (409 quiz_locked). */
 const isConflict = (error: Parameters<typeof errorStatus>[0]) =>
@@ -57,8 +72,20 @@ const snapshot = (draft: Draft) =>
     description: draft.description.trim(),
     timeLimitSeconds: draft.timeLimitSeconds,
     passPercent: draft.passPercent,
+    feedback: draft.feedback,
+    participantIdLabel: draft.askId ? draft.idLabel.trim() : null,
     questions: cleanQuestions(draft.questions),
-  });
+  } satisfies Snapshot);
+
+/** The settings sent with PATCH; the questions go separately. */
+const SETTINGS = [
+  'title',
+  'description',
+  'timeLimitSeconds',
+  'passPercent',
+  'feedback',
+  'participantIdLabel',
+] as const;
 
 /** The answer-key editor of a draft quiz. Nothing reaches the server until Save. */
 const FIELD_NAMES: Readonly<Record<string, string>> = {
@@ -66,6 +93,7 @@ const FIELD_NAMES: Readonly<Record<string, string>> = {
   description: 'Description',
   timeLimitSeconds: 'Time limit',
   passPercent: 'Pass mark',
+  feedback: 'When people see their marks',
 };
 
 export function Editor({
@@ -84,6 +112,9 @@ export function Editor({
     description: quiz.description,
     timeLimitSeconds: quiz.timeLimitSeconds,
     passPercent: quiz.passPercent,
+    feedback: quiz.feedback,
+    askId: quiz.participantIdLabel !== null,
+    idLabel: quiz.participantIdLabel ?? DEFAULT_ID_LABEL,
     questions: withKeys(quiz.questions),
   }));
   const [saved, setSaved] = useState(() => snapshot(draft));
@@ -103,6 +134,12 @@ export function Editor({
   const focusNext = useRef<{ key: string; on: 'up' | 'down' | 'prompt' } | 'add' | 'undo' | null>(null);
   // Said by a screen reader after a change that is only seen: a question moved.
   const [announcement, setAnnouncement] = useState('');
+  // The organizer chose when marks appear; until then a first pass mark may change it for them.
+  const [feedbackTouched, setFeedbackTouched] = useState(false);
+  const [feedbackSwitched, setFeedbackSwitched] = useState(false);
+  // The ID label is a small form of its own, checked like the other forms of the panel.
+  const idForm = useRef<HTMLFormElement>(null);
+  const idCheck = useFormCheck();
 
   const [updateQuiz, updating] = useUpdateQuizMutation();
   const [saveQuestions, savingQuestions] = useSaveQuestionsMutation();
@@ -110,7 +147,14 @@ export function Editor({
   const [remove, removing] = useDeleteQuizMutation();
   const [saveAsTemplate, savingTemplate] = useSaveAsTemplateMutation();
 
-  const dirty = snapshot(draft) !== saved;
+  const current = snapshot(draft);
+  const dirty = current !== saved;
+  const savedState = useMemo(() => JSON.parse(saved) as Snapshot, [saved]);
+  // The server compared the saved questions with the template; edited since, they may differ.
+  const questionsEdited =
+    JSON.stringify(cleanQuestions(draft.questions)) !== JSON.stringify(savedState.questions);
+  const fromTemplateAsIs = quiz.templateUnchanged && !questionsEdited;
+  const leaks = answersCanLeak(draft.feedback, draft.passPercent);
   const saving = updating.isLoading || savingQuestions.isLoading;
   const saveError = updating.error ?? savingQuestions.error;
   const maxScore = draft.questions.reduce((sum, q) => sum + (Number.isInteger(q.points) ? q.points : 0), 0);
@@ -130,8 +174,11 @@ export function Editor({
   }, [savingQuestions.error, sentKeys]);
   // Problems with the title, description or time limit, or with the list as a whole: no
   // question shows them, so the side panel does.
+  const idLabelProblem =
+    idCheck.problems['quiz-id-label'] ??
+    errorDetails(updating.error).find((detail) => detail.path === 'participantIdLabel')?.message;
   const otherProblems = [
-    ...errorDetails(updating.error),
+    ...errorDetails(updating.error).filter((detail) => detail.path !== 'participantIdLabel'),
     ...errorDetails(savingQuestions.error).filter((detail) => questionIndexOf(detail.path) === null),
   ].map((detail) => `${FIELD_NAMES[detail.path] ?? 'Questions'}: ${detail.message}`);
   // Set once a delete succeeded, so the unsaved-changes guard lets the page go.
@@ -225,6 +272,22 @@ export function Editor({
     setQuestions((qs) => [...qs.slice(0, index), question, ...qs.slice(index)]);
   }
 
+  /** The ID label, when asked for, is filled in; otherwise its field says so and takes focus. */
+  function idLabelReady() {
+    return !draft.askId || !idForm.current || idCheck.check(idForm.current);
+  }
+
+  /**
+   * A first pass mark makes a quiz a test, and instant marks would let people learn the answers
+   * by starting again: unless the organizer chose otherwise, the score then waits for hand-in.
+   */
+  function changePassMark(passPercent: number | null) {
+    const switchFeedback =
+      draft.passPercent === null && passPercent !== null && draft.feedback === 'instant' && !feedbackTouched;
+    setDraft({ ...draft, passPercent, feedback: switchFeedback ? 'on_hand_in' : draft.feedback });
+    if (switchFeedback) setFeedbackSwitched(true);
+  }
+
   /** Saves what changed. Returns false if something must be fixed first. */
   async function save(): Promise<boolean> {
     setNotice(null);
@@ -235,22 +298,19 @@ export function Editor({
       revealProblems();
       return false;
     }
-    const current = snapshot(draft);
-    const before = JSON.parse(saved) as Snapshot;
+    if (!idLabelReady()) return false;
+    const before = savedState;
     const now = JSON.parse(current) as Snapshot;
     try {
-      if (
-        before.title !== now.title ||
-        before.description !== now.description ||
-        before.timeLimitSeconds !== now.timeLimitSeconds ||
-        before.passPercent !== now.passPercent
-      ) {
+      if (SETTINGS.some((field) => before[field] !== now[field])) {
         const updated = await updateQuiz({
           id: quiz.id,
-          title: draft.title.trim(),
-          description: draft.description.trim(),
-          timeLimitSeconds: draft.timeLimitSeconds,
-          passPercent: draft.passPercent,
+          title: now.title,
+          description: now.description,
+          timeLimitSeconds: now.timeLimitSeconds,
+          passPercent: now.passPercent,
+          feedback: now.feedback,
+          participantIdLabel: now.participantIdLabel,
           baseVersion: version.current,
         }).unwrap();
         version.current = updated.updatedAt;
@@ -396,7 +456,7 @@ export function Editor({
           aria-describedby={draft.questions.length === 0 ? 'publish-hint' : undefined}
           onClick={() => {
             if (unfinished || !draft.title.trim()) revealProblems();
-            else setDialog('publish');
+            else if (idLabelReady()) setDialog('publish');
           }}
         >
           Publish
@@ -487,10 +547,7 @@ export function Editor({
                   className="input"
                   value={draft.passPercent ?? ''}
                   onChange={(event) =>
-                    setDraft({
-                      ...draft,
-                      passPercent: event.target.value === '' ? null : Number(event.target.value),
-                    })
+                    changePassMark(event.target.value === '' ? null : Number(event.target.value))
                   }
                   aria-describedby="quiz-pass-hint"
                 >
@@ -513,7 +570,98 @@ export function Editor({
               </div>
             </div>
           </div>
+          <div className="mt-5 grid gap-x-8 gap-y-5 border-t border-form-line pt-4 md:grid-cols-2">
+            <div>
+              <ChoiceBubbles
+                legend="When people see their marks"
+                value={draft.feedback}
+                options={FEEDBACK_OPTIONS}
+                onChange={(feedback) => {
+                  setFeedbackTouched(true);
+                  setFeedbackSwitched(false);
+                  setDraft({ ...draft, feedback });
+                }}
+              />
+              {/* Always there, so the change made for them is read out when it happens. */}
+              <p role="status" className="mt-2 text-sm text-form-strong empty:hidden">
+                {feedbackSwitched && draft.feedback === 'on_hand_in' && draft.passPercent !== null
+                  ? 'With a pass mark, the score now shows only when they hand in, so the answers are much harder to work out. To hide them completely, show everything after you close the quiz.'
+                  : null}
+              </p>
+              {leaks ? (
+                <p className="notice mt-2 text-sm">
+                  With a pass mark and marks after each answer, people can learn the answers by starting
+                  again.
+                </p>
+              ) : null}
+            </div>
+            <form
+              ref={idForm}
+              noValidate
+              onChange={idCheck.clear}
+              onSubmit={(event) => event.preventDefault()}
+            >
+              <fieldset>
+                <legend className="label mb-1.5">Who is answering</legend>
+                <label className="flex cursor-pointer items-center gap-2 rounded-[4px] py-1 pr-1.5 pointer-coarse:min-h-11">
+                  <input
+                    type="checkbox"
+                    className="peer sr-only"
+                    checked={draft.askId}
+                    onChange={(event) => setDraft({ ...draft, askId: event.target.checked })}
+                    aria-describedby="quiz-ask-id-hint"
+                  />
+                  <span
+                    className="bubble shrink-0 [--bubble-size:1.25rem] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-form"
+                    data-shape="square"
+                    data-marked={draft.askId || undefined}
+                    aria-hidden="true"
+                  />
+                  <span className={draft.askId ? 'font-medium' : 'text-graphite-soft'}>
+                    Ask for an ID as well as the name
+                  </span>
+                </label>
+                <p id="quiz-ask-id-hint" className="-mt-0.5 pl-7 text-sm text-graphite-soft">
+                  People type it under their name. Two people with the same name are then told apart, and the
+                  results match your records.
+                </p>
+                {draft.askId ? (
+                  <Field
+                    id="quiz-id-label"
+                    label="Label for the ID field"
+                    hint="For example Employee number or Work email."
+                    error={idLabelProblem}
+                    className="mt-3 pl-7"
+                  >
+                    <input
+                      id="quiz-id-label"
+                      className="input"
+                      value={draft.idLabel}
+                      onChange={(event) => {
+                        if (updating.error) updating.reset();
+                        setDraft({ ...draft, idLabel: event.target.value });
+                      }}
+                      maxLength={ID_LABEL_MAX}
+                      required
+                    />
+                  </Field>
+                ) : null}
+              </fieldset>
+            </form>
+          </div>
         </header>
+
+        {fromTemplateAsIs ? (
+          <div className="notice mx-5 my-5 sm:mx-8">
+            <p>
+              These are the questions of a built-in template, unchanged. Its answers are public, so anyone may
+              know them already.
+            </p>
+            <p className="mt-1 text-sm text-graphite-soft">
+              Change or add a few questions to make the quiz your own. You can still publish it as it is.
+            </p>
+          </div>
+        ) : null}
 
         {draft.questions.length === 0 ? (
           <div className="px-5 py-10 sm:px-8">
@@ -638,8 +786,23 @@ export function Editor({
         onCancel={() => setDialog(null)}
         onConfirm={() => void onPublish()}
       >
-        Participants join with a six-character code. After publishing the questions are locked; to change them
-        later, duplicate the quiz.
+        <p>
+          Participants join with a six-character code. After publishing the questions are locked; to change
+          them later, duplicate the quiz.
+        </p>
+        {leaks ? (
+          <p className="notice mt-3 text-sm">
+            People see each mark as soon as they answer, so people can learn the answers by starting again.
+            For a test with a pass mark, cancel and choose “Everything after you close the quiz”, or at least
+            “Score only, when they hand in”.
+          </p>
+        ) : null}
+        {fromTemplateAsIs ? (
+          <p className="notice mt-3 text-sm">
+            The questions are a built-in template’s, unchanged: anyone may know the answers. You can publish
+            anyway.
+          </p>
+        ) : null}
       </ConfirmDialog>
 
       <ConfirmDialog

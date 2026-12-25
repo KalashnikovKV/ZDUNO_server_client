@@ -9,6 +9,7 @@ import {
   useSaveAsTemplateMutation,
   type QuizDetail,
 } from '../api/api';
+import { feedbackInWords } from '../lib/feedback';
 import { bareUrl, duration, plural, pointsToPass, when } from '../lib/format';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { CopyButton } from '../ui/CopyButton';
@@ -72,6 +73,10 @@ export function Overview({ quiz, justPublished = false }: { quiz: QuizDetail; ju
             {quiz.passPercent === null
               ? ''
               : `, pass with ${pointsToPass(quiz.passPercent, quiz.maxScore)} points (${quiz.passPercent}%)`}
+          </p>
+          <p className="text-graphite-soft">
+            {feedbackInWords(quiz.feedback, quiz.status)}
+            {quiz.participantIdLabel ? ` Besides their name, they fill in “${quiz.participantIdLabel}”.` : ''}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {live ? (
@@ -195,6 +200,7 @@ export function Overview({ quiz, justPublished = false }: { quiz: QuizDetail; ju
 
       <CloseQuizDialog
         quizId={quiz.id}
+        marksOnClose={quiz.feedback === 'after_close'}
         open={dialog === 'close'}
         onCancel={() => setDialog(null)}
         onDone={(alreadyClosed) => {

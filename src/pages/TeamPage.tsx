@@ -4,6 +4,7 @@ import {
   errorDetails,
   errorMessage,
   notOwnerAnyMore,
+  ownerResetRefused,
   useAddMemberMutation,
   useMeQuery,
   useRemoveMemberMutation,
@@ -30,6 +31,8 @@ export function TeamPage() {
   const owner = me?.user.role === 'owner';
   const [handout, setHandout] = useState<{ name: string; email: string; password: string } | null>(null);
   const [toRemove, setToRemove] = useState<Member | null>(null);
+  // Whose password was reset last, for the message when the server refuses it.
+  const [resetFor, setResetFor] = useState<Member | null>(null);
   const [update, updating] = useUpdateMemberMutation();
   const [reset, resetting] = useResetPasswordMutation();
   const [remove, removing] = useRemoveMemberMutation();
@@ -73,7 +76,10 @@ export function TeamPage() {
           </p>
         ) : rowError ? (
           <p role="alert" className="notice mx-5 mt-5 sm:mx-8" data-tone="error">
-            {errorMessage(rowError)}
+            {ownerResetRefused(rowError)
+              ? // Someone made them an owner after this page opened; the list is read again.
+                `${resetFor?.name ?? 'This teammate'} is an owner now, and owners change their own password in Account. Make them an editor first if you must reset it.`
+              : errorMessage(rowError)}
           </p>
         ) : null}
 
@@ -101,6 +107,11 @@ export function TeamPage() {
                       {member.email}
                       {member.mustChangePassword ? ', has not set a password yet' : ''}
                     </p>
+                    {owner && !self && member.role === 'owner' ? (
+                      <p className="text-sm text-graphite-soft">
+                        Owners change their own password in Account. To reset it, make them an editor first.
+                      </p>
+                    ) : null}
                   </div>
                   {owner && !self ? (
                     <>
@@ -120,24 +131,28 @@ export function TeamPage() {
                         <option value="editor">Editor</option>
                         <option value="owner">Owner</option>
                       </select>
-                      <button
-                        type="button"
-                        className="btn btn-quiet"
-                        onClick={() => {
-                          void reset(member.id)
-                            .unwrap()
-                            .then((r) =>
-                              setHandout({
-                                name: member.name,
-                                email: member.email,
-                                password: r.temporaryPassword,
-                              }),
-                            )
-                            .catch(onRefused);
-                        }}
-                      >
-                        Reset password
-                      </button>
+                      {/* The server refuses it for an owner: they change their own password. */}
+                      {member.role === 'owner' ? null : (
+                        <button
+                          type="button"
+                          className="btn btn-quiet"
+                          onClick={() => {
+                            setResetFor(member);
+                            void reset(member.id)
+                              .unwrap()
+                              .then((r) =>
+                                setHandout({
+                                  name: member.name,
+                                  email: member.email,
+                                  password: r.temporaryPassword,
+                                }),
+                              )
+                              .catch(onRefused);
+                          }}
+                        >
+                          Reset password
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn-quiet row-action"

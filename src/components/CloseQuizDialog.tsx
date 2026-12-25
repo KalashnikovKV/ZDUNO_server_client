@@ -8,11 +8,14 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 export function CloseQuizDialog({
   quizId,
   open,
+  marksOnClose = false,
   onCancel,
   onDone,
 }: {
   quizId: string;
   open: boolean;
+  /** The quiz shows marks only after it is closed: closing is what shows them. */
+  marksOnClose?: boolean;
   onCancel: () => void;
   onDone: (alreadyClosed: boolean) => void;
 }) {
@@ -40,6 +43,7 @@ export function CloseQuizDialog({
       }}
     >
       Nobody new can join, and sheets still open are handed in as they are. Results stay available.
+      {marksOnClose ? ' Participants then see their score and marks.' : ''}
     </ConfirmDialog>
   );
 }

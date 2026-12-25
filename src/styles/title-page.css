@@ -1,0 +1,82 @@
+/* Sign-in, sign-up, set password: the title page of an answer form (src/components/TitlePage.tsx).
+   The whole screen is the paper: no card, no shadow, no centring. Fields are ruled boxes.
+   Kept in the components layer so utilities on the controls (the Show button's padding) still win. */
+
+@layer components {
+  .title-page {
+    min-height: 100dvh;
+    background: var(--color-sheet);
+    color: var(--color-graphite);
+  }
+
+  .title-page-column {
+    max-width: 72rem;
+    margin-inline: auto;
+    padding: 1.25rem 1rem 3rem;
+  }
+  @media (min-width: 640px) {
+    .title-page-column {
+      padding: 10vh 2rem 4rem;
+    }
+  }
+
+  /* The printed service line: form number on the left, a blank number box on the right. */
+  .title-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    border-bottom: 2px solid var(--color-graphite);
+    padding-bottom: 0.5rem;
+  }
+  .title-page-service {
+    color: var(--color-form);
+    font-stretch: 82%;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  .title-page-blank {
+    display: inline-block;
+    width: 5rem;
+    border-bottom: 1px solid var(--color-form-line);
+    vertical-align: baseline;
+  }
+
+  .title-page-body {
+    display: grid;
+    gap: 2rem;
+    margin-top: 1.75rem;
+  }
+  @media (min-width: 1024px) {
+    .title-page-body {
+      grid-template-columns: 16rem minmax(0, 30rem);
+      gap: 4rem;
+      margin-top: 2.5rem;
+    }
+  }
+
+  .title-page-fields {
+    max-width: 30rem;
+  }
+
+  /* Boxes of a printed form: a small label above a ruled line, the answer written on the line. */
+  .title-page .label {
+    font-size: 0.75rem;
+  }
+  .title-page .input {
+    background: transparent;
+    border-width: 0 0 1.5px;
+    border-radius: 0;
+    padding-inline: 0;
+  }
+  .title-page .input:focus-visible {
+    border-bottom-color: var(--color-form);
+    outline-offset: 2px;
+  }
+  .title-page .input[aria-invalid='true'] {
+    border-bottom-color: var(--color-pen);
+  }
+}

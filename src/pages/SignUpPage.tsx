@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { errorDetails, errorMessage, useMeQuery, useOptionsQuery, useSignUpMutation } from '../api/api';
-import { CenteredSheet } from '../components/CenteredSheet';
+import { TitlePage } from '../components/TitlePage';
 import { useFormCheck } from '../lib/formCheck';
 import { Field } from '../ui/Field';
 import { PasswordInput } from '../ui/PasswordInput';
@@ -21,22 +21,25 @@ export function SignUpPage() {
   if (me) return <Navigate to="/quizzes" replace />;
   if (!loadingOptions && options && !options.allowSignup) {
     return (
-      <CenteredSheet
+      <TitlePage
+        form="Z-1"
+        name="Company account"
         title="Accounts are created by owners"
         lead="Ask the owner of your company account to add you in Team."
       >
         <Link to="/sign-in" className="btn btn-secondary mt-6">
           Back to sign in
         </Link>
-      </CenteredSheet>
+      </TitlePage>
     );
   }
 
   return (
-    <CenteredSheet
+    <TitlePage
+      form="Z-1"
+      name="Company account"
       title="Create a company account"
       lead="You become its owner and can invite teammates later."
-      wide
     >
       <form
         className="mt-6 grid gap-5"
@@ -120,6 +123,6 @@ export function SignUpPage() {
         </Link>
         .
       </p>
-    </CenteredSheet>
+    </TitlePage>
   );
 }

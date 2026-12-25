@@ -1,6 +1,7 @@
 import type { QuizResults } from '../api/api';
 import type { ReactNode } from 'react';
 import { plural } from '../lib/format';
+import { CellScale } from '../ui/CellScale';
 import { PenMark } from '../ui/PenMark';
 
 const LETTERS = 'ABCDEFGHIJ';
@@ -102,9 +103,8 @@ function TallyRow({
           : {count} of {of}
         </span>
       </span>
-      <span className="hidden h-2 overflow-hidden rounded-[2px] bg-form-tint sm:block" aria-hidden="true">
-        <span className="block h-full bg-form" style={{ width: `${share}%` }} />
-      </span>
+      {/* The count is read out with the option; the scale is its picture. */}
+      <CellScale percent={share} className="hidden h-2.5 sm:grid" />
       <span className="condensed tabular min-w-[2ch] text-right font-semibold" aria-hidden="true">
         {count}
       </span>

@@ -57,7 +57,7 @@ API должен быть запущен отдельно (`npm run dev` в `../
 - Account → Company → Answer sheets: срок хранения листов `company.retentionDays` (`PATCH /api/company { retentionDays }`, 30–3650). Тексты о том, что и когда удаляется, взяты из `purgeExpired`/`scheduleRetentionSweep` в API; поменяется там — поправь здесь. Сокращение срока — через `ConfirmDialog`.
 - `src/lib/ranking.ts` — места среди сдавших для экрана проектора; `src/lib/fullscreen.ts`, `src/lib/media.ts` — полный экран и медиазапросы.
 - `src/ui/` — общие компоненты; `ChoiceBubbles` (с `hint` у вариантов — столбиком, подсказка через `aria-describedby`), `ConfirmDialog` (нативный `<dialog>`, заголовок через `useId`), `PasswordInput` (кнопка Show), `QrCode` (SVG без canvas), `StatusStamp`, `CopyButton` есть только здесь.
-- `nginx/`, `Dockerfile` — production-сборка: статика плюс прокси `/api/` на контейнер `api`, строгий CSP.
+- `nginx/`, `Dockerfile` — production-сборка: статика плюс прокси `/api/` на контейнер `api`, строгий CSP. Базовые образы (`node`, `nginx-unprivileged`, синтаксис Dockerfile) закреплены по digest мультиархитектурного индекса; как обновить — в комментарии в начале `Dockerfile`, менять вместе с другим фронтендом и API.
 
 ## Правила
 

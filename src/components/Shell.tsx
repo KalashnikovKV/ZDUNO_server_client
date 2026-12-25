@@ -22,7 +22,7 @@ export function Shell() {
       >
         Skip to content
       </a>
-      <header className="shell-head bg-sheet">
+      <header className="no-print shell-head bg-sheet">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end gap-x-6 gap-y-2 px-4 pt-3 sm:px-8">
           {/* One name for the whole link, starting with what is shown, so speech input can still
               say "click ZDUNO". */}

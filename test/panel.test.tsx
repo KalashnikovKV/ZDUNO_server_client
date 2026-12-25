@@ -2113,3 +2113,31 @@ describe('empty, loading and missing states', () => {
     expect(screen.getByRole('link', { name: 'Back to all quizzes' })).toHaveAttribute('href', '/quizzes');
   });
 });
+
+describe('printing', () => {
+  it('prints the results sheet from a button', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Print results' }));
+    expect(print).toHaveBeenCalledOnce();
+    print.mockRestore();
+  });
+
+  it('prints the wall poster from a button', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}/present`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Print poster' }));
+    expect(print).toHaveBeenCalledOnce();
+    print.mockRestore();
+  });
+});

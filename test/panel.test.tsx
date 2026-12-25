@@ -1094,11 +1094,12 @@ describe('the presenter screen', () => {
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
     });
     renderAt(`/quizzes/${QUIZ_ID}/present`);
-    const top = await screen.findByRole('list', { name: 'Top scores' });
+    const top = await screen.findByRole('table', { name: 'Top scores' });
     expect(
       within(top)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.textContent),
     ).toEqual(['1Bea1/2']);
     expect(screen.getByRole('status')).toHaveTextContent('2 people joined');
   });
@@ -1391,7 +1392,7 @@ describe('the company’s sheet colour', () => {
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
     });
     renderAt(`/quizzes/${QUIZ_ID}/present`);
-    await screen.findByRole('list', { name: 'Top scores' });
+    await screen.findByRole('table', { name: 'Top scores' });
     expect(html).toHaveAttribute('data-theme', 'slate');
   });
 

@@ -225,13 +225,9 @@ function SheetColour({ current, canChange }: { current: Theme; canChange: boolea
                 }}
                 className="peer sr-only"
               />
-              {/* The swatch carries its own data-theme, so bg-form is that ink (green too: it has
-                  a [data-theme='form'] block for use inside another ink). */}
-              <span
-                data-theme={theme.value}
-                aria-hidden="true"
-                className="size-6 shrink-0 rounded-full border border-graphite/30 bg-form outline-2 outline-offset-2 outline-transparent peer-checked:outline-graphite"
-              />
+              {/* The proof carries its own data-theme, so it prints in that ink (see shell.css; green
+                  too: zduno.css has a [data-theme='form'] block for use inside another ink). */}
+              <span data-theme={theme.value} aria-hidden="true" className="proof" />
               <span
                 className={`rounded-[4px] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-form ${
                   picked === theme.value ? 'font-medium' : 'text-graphite-soft'

@@ -109,7 +109,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
               <caption className="sr-only">Participants ranked by score, then by time</caption>
               <thead>
                 <tr className="table-head border-b border-form-line">
-                  <th scope="col" className="w-16 pl-3! text-right sm:pl-5!">
+                  <th scope="col" className="w-14 pl-3! text-right sm:pl-5!">
                     Place
                   </th>
                   <th scope="col">Name</th>
@@ -138,7 +138,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
                     <td className="pl-3! sm:pl-5!">
                       {/* Timing mark: tinted while answering, graphite once handed in. The same status is
                           spelled out in the row, so the mark is for the eye. */}
-                      <span className="flex items-center justify-between gap-2">
+                      <span className="flex items-center justify-between gap-1.5">
                         <span
                           className="timing-mark"
                           data-filled={row.inProgress ? undefined : ''}

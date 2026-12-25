@@ -62,3 +62,16 @@ export function daysInWords(days: number): string {
   if (days < 730) return `about ${plural(Math.max(1, Math.round(days / 30.44)), 'month')}`;
   return `about ${Math.round((days / 365) * 2) / 2} years`;
 }
+
+/** 1 → "1st", 2 → "2nd", 3 → "3rd", 11 → "11th", 22 → "22nd". */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix =
+    tens >= 11 && tens <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
+  return `${n}${suffix}`;
+}
+
+/** A repeat sheet of the same person: "2nd sheet of 3"; null for someone's first or only sheet. */
+export function repeatSheet(row: { sheetNumber: number; sheetsByThisPerson: number }): string | null {
+  return row.sheetNumber > 1 ? `${ordinal(row.sheetNumber)} sheet of ${row.sheetsByThisPerson}` : null;
+}

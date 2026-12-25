@@ -7,7 +7,7 @@ import { api, type AttemptSheet, type Profile, type QuizDetail, type QuizResults
 import { storedMode } from '../src/lib/mode';
 import { routes } from '../src/routes';
 import { makeStore } from '../src/store';
-import { json, mockApi } from './api-mock';
+import { auditEvent, auditPage, json, mockApi, OWNER_RESET_FORBIDDEN } from './api-mock';
 
 const ME: Profile = {
   user: { id: 'u1', email: 'olga@acme.test', name: 'Olga', role: 'owner', mustChangePassword: false },
@@ -25,6 +25,9 @@ function quiz(overrides: Partial<QuizDetail> = {}): QuizDetail {
     accessCode: null,
     timeLimitSeconds: 180,
     passPercent: null,
+    feedback: 'instant',
+    participantIdLabel: null,
+    templateUnchanged: false,
     isTemplate: false,
     createdAt: '2026-12-24T10:00:00.000Z',
     updatedAt: '2026-12-24T10:00:00.000Z',
@@ -758,6 +761,8 @@ function liveResults(): QuizResults {
       timeLimitSeconds: 180,
       passPercent: null,
       maxScore: 2,
+      feedback: 'instant',
+      participantIdLabel: null,
     },
     summary: {
       participants: 2,
@@ -804,6 +809,10 @@ function liveResults(): QuizResults {
         id: 'a1',
         rank: 1,
         participantName: 'Bea',
+        participantId: null,
+        personKey: 'bea',
+        sheetNumber: 1,
+        sheetsByThisPerson: 1,
         startedAt: '',
         finishedAt: '',
         inProgress: false,
@@ -820,6 +829,10 @@ function liveResults(): QuizResults {
         id: 'a2',
         rank: 2,
         participantName: 'Pat',
+        participantId: null,
+        personKey: 'pat',
+        sheetNumber: 1,
+        sheetsByThisPerson: 1,
         startedAt: '',
         finishedAt: null,
         inProgress: true,
@@ -880,10 +893,10 @@ describe('a live quiz', () => {
       `/quizzes/${QUIZ_ID}/sheets/a2`,
     ]);
     expect(within(rows[0]!).getByRole('link', { name: 'Open Bea’s sheet' })).toBeInTheDocument();
-    // On a phone the status column is hidden; each name carries its status underneath.
+    // Until the status column has room (md), each name carries its status underneath.
     const nameCell = (row: HTMLElement) => within(row).getByRole('link').closest('td')!;
-    expect(within(nameCell(rows[0]!)).getByText('Handed in')).toHaveClass('sm:hidden');
-    expect(within(nameCell(rows[1]!)).getByText('Answering')).toHaveClass('sm:hidden');
+    expect(within(nameCell(rows[0]!)).getByText('Handed in')).toHaveClass('md:hidden');
+    expect(within(nameCell(rows[1]!)).getByText('Answering')).toHaveClass('md:hidden');
     expect(within(rows[1]!).getByRole('img', { name: '0 correct, 1 wrong, 1 blank' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '50% correct of 2 answers' })).toBeInTheDocument();
     expect(screen.getByText('50% correct, 1 of 2')).toBeInTheDocument();
@@ -915,7 +928,13 @@ describe('a live quiz', () => {
 function beaSheet(): AttemptSheet {
   const bea = liveResults().attempts[0]!;
   return {
-    quiz: { id: QUIZ_ID, title: 'Fire safety drill', status: 'published' },
+    quiz: {
+      id: QUIZ_ID,
+      title: 'Fire safety drill',
+      status: 'published',
+      feedback: 'instant',
+      participantIdLabel: null,
+    },
     attempt: bea,
     questions: [
       {
@@ -1312,6 +1331,42 @@ describe('removing a sheet from the results', () => {
     expect(calls.filter((c) => c.method === 'DELETE').map((c) => new URL(c.url).pathname)).toEqual([
       `/api/quizzes/${QUIZ_ID}/attempts/a2`,
     ]);
+  });
+
+  it('fits a phone: Remove sits under the name, the time beside the status', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      mockApi({
+        'GET /api/auth/me': () => json(200, ME),
+        [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
+        [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
+      });
+      renderAt(`/quizzes/${QUIZ_ID}`);
+      const table = await screen.findByRole('table', { name: /ranked/ });
+      // No column of its own for Remove: one button per row, in the name cell.
+      expect(within(table).getAllByRole('columnheader')).toHaveLength(6);
+      const nameCell = within(table).getByRole('link', { name: 'Open Pat’s sheet' }).closest('td')!;
+      expect(within(nameCell).getByRole('button', { name: 'Remove Pat’s sheet' })).toBeInTheDocument();
+      expect(within(table).getAllByRole('button', { name: 'Remove Pat’s sheet' })).toHaveLength(1);
+      expect(within(nameCell).getByText('· 12 s')).toHaveClass('sm:hidden');
+      // The columns that would not fit are hidden below their breakpoint.
+      expect(within(table).getByRole('columnheader', { name: 'Time' })).toHaveClass(
+        'hidden',
+        'sm:table-cell',
+      );
+      expect(within(table).getByRole('columnheader', { name: 'Sheet' })).toHaveClass(
+        'hidden',
+        'md:table-cell',
+      );
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it('shows who passed when the quiz has a pass mark', async () => {
@@ -2524,5 +2579,427 @@ describe('printing', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Print poster' }));
     expect(print).toHaveBeenCalledOnce();
     print.mockRestore();
+  });
+});
+
+/** A draft that could be published: one finished question worth a point. */
+const oneQuestionDraft = (overrides: Partial<QuizDetail> = {}) =>
+  quiz({
+    maxScore: 1,
+    questions: [{ type: 'text', prompt: 'Number?', points: 1, options: [], answers: ['112'] }],
+    ...overrides,
+  });
+
+/** GET and PATCH of one draft: the PATCH body is merged into what the server keeps. */
+function draftServer(start: QuizDetail) {
+  let server = start;
+  return {
+    'GET /api/auth/me': () => json(200, ME),
+    [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, server),
+    [`PATCH /api/quizzes/${QUIZ_ID}`]: async (request: Request) => {
+      server = {
+        ...server,
+        ...((await request.json()) as Partial<QuizDetail>),
+        updatedAt: new Date().toISOString(),
+      };
+      return json(200, server);
+    },
+  };
+}
+
+const patchBodies = (calls: Request[]) =>
+  Promise.all(
+    calls
+      .filter((c) => c.method === 'PATCH')
+      .map((c) => c.clone().json() as Promise<Record<string, unknown>>),
+  );
+
+describe('when people see their marks', () => {
+  it('waits with the score until hand-in once a first pass mark is set, and says so', async () => {
+    const calls = mockApi(draftServer(oneQuestionDraft()));
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    const marks = await screen.findByRole('group', { name: 'When people see their marks' });
+    const instant = within(marks).getByRole('radio', { name: 'After each answer' });
+    const onHandIn = within(marks).getByRole('radio', { name: 'Score only, when they hand in' });
+    expect(instant).toBeChecked();
+    // Honest about what each choice protects: totals of several sheets can still be compared.
+    expect(onHandIn).toHaveAccessibleDescription(
+      'They see their total, not which answers were right, and can change answers until then. Totals of several sheets can still hint at answers; repeat sheets are marked in your results.',
+    );
+    expect(
+      within(marks).getByRole('radio', { name: 'Everything after you close the quiz' }),
+    ).toHaveAccessibleDescription(/so nobody can work out the answers meanwhile/);
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Pass mark' }), '80%');
+    expect(onHandIn).toBeChecked();
+    expect(
+      screen.getByText(
+        'With a pass mark, the score now shows only when they hand in, so the answers are much harder to work out. To hide them completely, show everything after you close the quiz.',
+      ),
+    ).toHaveAttribute('role', 'status');
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText('All changes are saved.');
+    expect(await patchBodies(calls)).toEqual([
+      expect.objectContaining({ passPercent: 80, feedback: 'on_hand_in', participantIdLabel: null }),
+    ]);
+    // Without the pass mark the reason is gone; the choice itself stays as it is.
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Pass mark' }), 'None');
+    expect(screen.queryByText(/the score now shows only when they hand in/)).not.toBeInTheDocument();
+    expect(onHandIn).toBeChecked();
+  });
+
+  it('keeps the organizer’s own choice and warns before publishing a test that gives answers away', async () => {
+    mockApi(draftServer(oneQuestionDraft()));
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    const marks = await screen.findByRole('group', { name: 'When people see their marks' });
+    await userEvent.click(within(marks).getByRole('radio', { name: 'Everything after you close the quiz' }));
+    await userEvent.click(within(marks).getByRole('radio', { name: 'After each answer' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Pass mark' }), '80%');
+    expect(within(marks).getByRole('radio', { name: 'After each answer' })).toBeChecked();
+    expect(screen.queryByText(/the score now shows only when they hand in/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'With a pass mark and marks after each answer, people can learn the answers by starting again.',
+      ),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    const dialog = screen.getByRole('dialog', { name: 'Publish this quiz?' });
+    expect(dialog).toHaveTextContent('people can learn the answers by starting again');
+    expect(within(dialog).getByRole('button', { name: 'Publish and get the code' })).toBeEnabled();
+  });
+
+  it('leaves a quiz that already had a pass mark as it was', async () => {
+    mockApi(draftServer(oneQuestionDraft({ passPercent: 80 })));
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Pass mark' }), '90%');
+    expect(screen.getByRole('radio', { name: 'After each answer' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(screen.getByRole('dialog', { name: 'Publish this quiz?' })).toHaveTextContent(
+      'people can learn the answers by starting again',
+    );
+  });
+
+  it('says on the live quiz when people see their marks, and that closing it shows them', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, { ...liveQuiz(), feedback: 'after_close' }),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    expect(
+      await screen.findByText('People see their score and marks once you close the quiz.'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close quiz' }));
+    expect(screen.getByRole('dialog', { name: 'Close this quiz?' })).toHaveTextContent(
+      'Participants then see their score and marks.',
+    );
+  });
+});
+
+describe('a built-in template used as it is', () => {
+  it('warns on the draft and before publishing, and stops once a question is changed', async () => {
+    mockApi(draftServer(oneQuestionDraft({ templateUnchanged: true })));
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    expect(
+      await screen.findByText(
+        'These are the questions of a built-in template, unchanged. Its answers are public, so anyone may know them already.',
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    const dialog = screen.getByRole('dialog', { name: 'Publish this quiz?' });
+    expect(dialog).toHaveTextContent('anyone may know the answers. You can publish anyway.');
+    expect(within(dialog).getByRole('button', { name: 'Publish and get the code' })).toBeEnabled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    const question = screen.getByRole('listitem', { name: 'Question 1' });
+    await userEvent.type(within(question).getByLabelText('Question 1'), ' Dial it.');
+    expect(screen.queryByText(/questions of a built-in template/)).not.toBeInTheDocument();
+  });
+});
+
+describe('asking for an ID as well as the name', () => {
+  it('asks for a label, explains an empty one in its own words and saves it', async () => {
+    const calls = mockApi(draftServer(oneQuestionDraft()));
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    const ask = await screen.findByRole('checkbox', { name: 'Ask for an ID as well as the name' });
+    expect(screen.getByRole('group', { name: 'Who is answering' })).toContainElement(ask);
+    expect(screen.queryByLabelText('Label for the ID field')).not.toBeInTheDocument();
+    await userEvent.click(ask);
+    const label = screen.getByLabelText('Label for the ID field');
+    expect(label).toHaveValue('Employee number');
+    expect(label).toHaveAttribute('maxlength', '40');
+
+    await userEvent.clear(label);
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(label).toHaveFocus();
+    expect(label).toHaveAccessibleDescription('Fill this in.');
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+
+    await userEvent.type(label, 'Badge number');
+    expect(label).not.toHaveAttribute('aria-invalid');
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText('All changes are saved.');
+    await userEvent.click(ask);
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText('All changes are saved.');
+    expect((await patchBodies(calls)).map((body) => body.participantIdLabel)).toEqual(['Badge number', null]);
+  });
+
+  it('shows the server’s complaint about the label under it', async () => {
+    mockApi({
+      ...draftServer(oneQuestionDraft()),
+      [`PATCH /api/quizzes/${QUIZ_ID}`]: () =>
+        json(400, {
+          error: {
+            code: 'validation_error',
+            message: 'Some fields are not filled in correctly.',
+            details: [{ path: 'participantIdLabel', message: 'Remove the hidden characters from the text.' }],
+          },
+        }),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Ask for an ID as well as the name' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    const label = screen.getByLabelText('Label for the ID field');
+    await waitFor(() =>
+      expect(label).toHaveAccessibleDescription('Remove the hidden characters from the text.'),
+    );
+    // Said once, under the field, not again in the side panel.
+    expect(screen.getAllByText(/Remove the hidden characters/)).toHaveLength(1);
+  });
+
+  it('shows the ID and repeat sheets in the results', async () => {
+    const results = liveResults();
+    results.attempts = [
+      // The same employee number twice: Bea's second try.
+      { ...results.attempts[0]!, participantId: '4411', personKey: '4411', sheetsByThisPerson: 2 },
+      {
+        ...results.attempts[1]!,
+        participantName: 'Bea',
+        participantId: '4411',
+        personKey: '4411',
+        sheetNumber: 2,
+        sheetsByThisPerson: 2,
+      },
+    ];
+    // The column is headed by the label the results carry.
+    results.quiz.participantIdLabel = 'Employee number';
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () =>
+        json(200, { ...liveQuiz(), participantIdLabel: 'Employee number' }),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    const table = await screen.findByRole('table', { name: /ranked/ });
+    expect(within(table).getByRole('columnheader', { name: 'Employee number' })).toBeInTheDocument();
+    const [first, second] = within(table).getAllByRole('row').slice(1);
+    // In its column, and under the name on a phone where the column is hidden.
+    expect(within(first!).getAllByText('4411')).toHaveLength(2);
+    expect(within(first!).queryByText(/sheet of/)).not.toBeInTheDocument();
+    expect(within(second!).getByText('2nd sheet of 2')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'People see each mark as soon as they mark an answer. Besides their name, they fill in “Employee number”.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the ID on the person’s sheet', async () => {
+    const sheet = beaSheet();
+    sheet.quiz.participantIdLabel = 'Employee number';
+    sheet.attempt = { ...sheet.attempt, participantId: '4411', sheetNumber: 2, sheetsByThisPerson: 2 };
+    const calls = mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}/attempts/a1`]: () => json(200, sheet),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}/sheets/a1`);
+    expect(
+      await screen.findByText(
+        (_, element) =>
+          element?.tagName === 'P' &&
+          element.textContent === 'Employee number: 4411 · 2nd sheet of 2 by this person',
+      ),
+    ).toBeInTheDocument();
+    // The sheet carries the label itself: no second request for the quiz.
+    expect(calls.some((c) => new URL(c.url).pathname === `/api/quizzes/${QUIZ_ID}`)).toBe(false);
+  });
+
+  it('keeps the ID off the presenter screen', async () => {
+    const results = liveResults();
+    results.attempts = results.attempts.map((row) => ({ ...row, participantId: '4411' }));
+    results.quiz.participantIdLabel = 'Employee number';
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () =>
+        json(200, { ...liveQuiz(), participantIdLabel: 'Employee number' }),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}/present`);
+    expect(await screen.findByText('Bea')).toBeInTheDocument();
+    expect(screen.queryByText(/4411/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Employee number/)).not.toBeInTheDocument();
+  });
+});
+
+describe('the activity log', () => {
+  const ED_TARGET = { type: 'user' as const, id: 'u2', label: 'Ed' };
+  // Microseconds, as the API sends it: passed on untouched, not rebuilt through Date.
+  const OLDER = '2026-12-20T09:00:00.123456Z';
+
+  it('lists who did what in plain words and loads older entries on request', async () => {
+    const calls = mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      'GET /api/audit': (request) =>
+        new URL(request.url).searchParams.get('before') === OLDER
+          ? json(
+              200,
+              auditPage([
+                auditEvent({ at: '2026-12-19T09:00:00.000Z', action: 'team.add', target: ED_TARGET }),
+              ]),
+            )
+          : json(
+              200,
+              auditPage(
+                [
+                  auditEvent({
+                    actor: { id: 'u3', name: 'Max' },
+                    action: 'team.role',
+                    target: ED_TARGET,
+                    details: { from: 'editor', to: 'owner' },
+                  }),
+                  auditEvent({
+                    action: 'company.update',
+                    target: null,
+                    details: { name: { from: 'Acme', to: 'Acme Ltd' } },
+                  }),
+                  auditEvent({
+                    actor: { id: 'u3', name: 'Max' },
+                    action: 'company.update',
+                    target: null,
+                    details: { theme: { from: 'form', to: 'ink' }, retentionDays: { from: 365, to: 90 } },
+                  }),
+                  auditEvent({
+                    actor: { id: null, name: 'Ed' },
+                    action: 'sheet.remove',
+                    target: { type: 'sheet', id: 'a1', label: 'Bea' },
+                    details: { quizId: QUIZ_ID, quizTitle: 'Fire safety drill' },
+                  }),
+                ],
+                OLDER,
+              ),
+            ),
+    });
+    renderAt('/activity');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Activity' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Activity' })).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByText('changed Ed’s role from editor to owner.')).toHaveTextContent(
+      'Max changed Ed’s role from editor to owner.',
+    );
+    expect(screen.getByText('renamed the company from “Acme” to “Acme Ltd”.')).toHaveTextContent(
+      /^You renamed/,
+    );
+    expect(screen.getByText('changed the company settings.')).toHaveTextContent(
+      'Max changed the company settings.',
+    );
+    expect(screen.getByText('Sheet colour: from Form green to Ink blue.')).toBeInTheDocument();
+    expect(screen.getByText('Answer sheets kept: from 365 days to 90 days.')).toBeInTheDocument();
+    // An account removed since: the server keeps the name with a null id.
+    expect(screen.getByText('removed Bea’s answer sheet from “Fire safety drill”.')).toHaveTextContent(
+      /^Ed removed/,
+    );
+    const first = screen.getAllByRole('listitem')[0]!;
+    expect(first.querySelector('time')).toHaveAttribute('dateTime', '2026-12-24T10:00:00.000Z');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Load older' }));
+    const older = await screen.findByText('added Ed to the team.');
+    expect(calls.some((c) => c.url.endsWith(`/api/audit?before=${encodeURIComponent(OLDER)}`))).toBe(true);
+    // The button is gone with nothing older: focus goes to the first entry that came in.
+    await waitFor(() => expect(older.closest('li')).toHaveFocus());
+    expect(screen.queryByRole('button', { name: 'Load older' })).not.toBeInTheDocument();
+    expect(screen.getByText(/^That is everything on record\./)).toBeInTheDocument();
+  });
+
+  it('says so when nothing has happened yet', async () => {
+    mockApi({ 'GET /api/auth/me': () => json(200, ME), 'GET /api/audit': () => json(200, auditPage([])) });
+    renderAt('/activity');
+    expect(await screen.findByRole('heading', { name: 'Nothing on record yet.' })).toBeInTheDocument();
+  });
+
+  it('is not in an editor’s menu, and tells an editor who opens it why, without asking the server', async () => {
+    const calls = mockApi({
+      'GET /api/auth/me': () => json(200, { ...ME, user: { ...ME.user, role: 'editor' } }),
+      'GET /api/quizzes': () => json(200, []),
+    });
+    const router = renderAt('/quizzes');
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    expect(await within(nav).findByRole('link', { name: 'Account' })).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Activity' })).not.toBeInTheDocument();
+    await act(() => router.navigate('/activity'));
+    expect(await screen.findByText('Only owners see the activity log.')).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes('/api/audit'))).toBe(false);
+  });
+
+  it('explains it when another owner made this one an editor meanwhile', async () => {
+    let role: 'owner' | 'editor' = 'owner';
+    mockApi({
+      'GET /api/auth/me': () => json(200, { ...ME, user: { ...ME.user, role } }),
+      'GET /api/audit': () => {
+        role = 'editor';
+        return json(403, { error: { code: 'forbidden', message: 'Only the company owner can do this.' } });
+      },
+    });
+    renderAt('/activity');
+    expect(await screen.findByText('Only owners see the activity log.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Activity' })).not.toBeInTheDocument());
+  });
+});
+
+describe('passwords of other owners', () => {
+  const OLGA = { ...ME.user, createdAt: '' };
+  const ED = {
+    id: 'u2',
+    email: 'ed@acme.test',
+    name: 'Ed',
+    role: 'editor' as const,
+    mustChangePassword: false,
+    createdAt: '',
+  };
+
+  it('offers no reset for another owner and says how they change it', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      'GET /api/users': () => json(200, [OLGA, { ...ED, id: 'u3', name: 'Max', role: 'owner' }, ED]),
+    });
+    renderAt('/team');
+    const note = await screen.findByText(
+      'Owners change their own password in Account. To reset it, make them an editor first.',
+    );
+    expect(note.closest('li')).toHaveTextContent('Max');
+    expect(screen.getAllByRole('button', { name: 'Reset password' })).toHaveLength(1);
+    expect(screen.getByLabelText('Role of Max')).toBeInTheDocument();
+  });
+
+  it('explains in plain words when the teammate became an owner meanwhile', async () => {
+    let role: 'owner' | 'editor' = 'editor';
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      'GET /api/users': () => json(200, [OLGA, { ...ED, role }]),
+      'POST /api/users/u2/reset-password': () => {
+        role = 'owner';
+        return json(403, OWNER_RESET_FORBIDDEN);
+      },
+    });
+    renderAt('/team');
+    await userEvent.click(await screen.findByRole('button', { name: 'Reset password' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Ed is an owner now, and owners change their own password in Account. Make them an editor first if you must reset it.',
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Reset password' })).not.toBeInTheDocument(),
+    );
+    // Not a lost owner role: the page keeps the owner's controls.
+    expect(screen.getByRole('heading', { name: 'Add a teammate' })).toBeInTheDocument();
   });
 });

@@ -10,7 +10,8 @@ import {
   useResultsQuery,
   type AttemptResult,
 } from '../api/api';
-import { duration, endedInWords } from '../lib/format';
+import { duration, endedInWords, repeatSheet } from '../lib/format';
+import { useMediaQuery } from '../lib/media';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { AnswerTally } from './AnswerTally';
 import { OfficeBox } from '../ui/OfficeBox';
@@ -25,6 +26,9 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
   });
   // Only the owner removes sheets (the API checks it too), like deleting a quiz with results.
   const owner = useMeQuery().data?.user.role === 'owner';
+  // Below 40rem (Tailwind's sm) the table keeps only place, name and score; Remove moves under the
+  // name. Chosen in code, not CSS, so the row has one Remove button, not a hidden second one.
+  const wide = useMediaQuery('(min-width: 40rem)');
   const [toRemove, setToRemove] = useState<AttemptResult | null>(null);
   const [removeAttempt, removing] = useRemoveAttemptMutation();
   const [download, downloading] = useDownloadResultsMutation();
@@ -48,6 +52,8 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
   if (isLoading || !data) return <Loading />;
 
   const { summary } = data;
+  // A column for the ID when the quiz asks for one, headed by the quiz's own label.
+  const idColumn = data.quiz.participantIdLabel;
   // Nobody has answered anything yet: one sentence instead of a "no answers" line per question.
   const anyAnswers = data.questions.some((question) => question.correctPercent !== null);
   return (
@@ -162,19 +168,24 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
                     Place
                   </th>
                   <th scope="col">Name</th>
-                  <th scope="col" className="text-right">
+                  {idColumn ? (
+                    <th scope="col" className="hidden lg:table-cell">
+                      {idColumn}
+                    </th>
+                  ) : null}
+                  <th scope="col" className="text-right max-sm:pr-5!">
                     Score
                   </th>
-                  <th scope="col" className="hidden md:table-cell">
+                  <th scope="col" className="hidden lg:table-cell">
                     Answers
                   </th>
-                  <th scope="col" className="text-right">
+                  <th scope="col" className="hidden text-right sm:table-cell">
                     Time
                   </th>
-                  <th scope="col" className={`hidden sm:table-cell ${owner ? '' : 'pr-5! sm:pr-8!'}`}>
+                  <th scope="col" className={`hidden md:table-cell ${owner ? '' : 'pr-5! sm:pr-8!'}`}>
                     Sheet
                   </th>
-                  {owner ? (
+                  {owner && wide ? (
                     <th scope="col" className="no-print pr-3! sm:pr-6!">
                       <span className="sr-only">Remove</span>
                     </th>
@@ -183,7 +194,15 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
               </thead>
               <tbody className="band-rows">
                 {data.attempts.map((row) => (
-                  <ResultRow key={row.id} row={row} quizId={quizId} owner={owner} onRemove={askToRemove} />
+                  <ResultRow
+                    key={row.id}
+                    row={row}
+                    quizId={quizId}
+                    idLabel={idColumn}
+                    owner={owner}
+                    wide={wide}
+                    onRemove={askToRemove}
+                  />
                 ))}
               </tbody>
             </table>
@@ -268,14 +287,21 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
 const ResultRow = memo(function ResultRow({
   row,
   quizId,
+  idLabel,
   owner,
+  wide,
   onRemove,
 }: {
   row: AttemptResult;
   quizId: string;
+  /** Shown as a column on wide screens, under the name below that. */
+  idLabel: string | null;
   owner: boolean;
+  /** At least 40rem: Remove has a column of its own, otherwise it sits under the name. */
+  wide: boolean;
   onRemove: (row: AttemptResult) => void;
 }) {
+  const repeat = repeatSheet(row);
   return (
     <tr className="border-b border-form-line/60 [&>td]:px-3 [&>td]:py-2.5">
       <td className="pl-3! sm:pl-5!">
@@ -286,7 +312,8 @@ const ResultRow = memo(function ResultRow({
           <span className="condensed tabular text-lg font-semibold">{row.rank}</span>
         </span>
       </td>
-      <td className="font-medium break-normal hyphens-none sm:max-w-[16rem] sm:truncate">
+      {/* The name gives way first as columns join with the width, so the table never outgrows the sheet. */}
+      <td className="font-medium break-normal hyphens-none sm:max-w-[12rem] sm:truncate md:max-w-[14rem] lg:max-w-[16rem]">
         <Link
           to={`/quizzes/${quizId}/sheets/${row.id}`}
           aria-label={`Open ${row.participantName}’s sheet`}
@@ -294,14 +321,45 @@ const ResultRow = memo(function ResultRow({
         >
           <bdi>{row.participantName}</bdi>
         </Link>
-        {/* On a phone the status column is hidden; the status moves under the name. */}
+        {/* Until there is room for an ID column (lg), the ID goes under the name, its label only
+            spoken; a long ID such as an email wraps anywhere instead of widening the table. */}
+        {idLabel && row.participantId ? (
+          <span className="block text-xs font-normal text-graphite-soft [overflow-wrap:anywhere] lg:hidden">
+            <span className="sr-only">{idLabel}: </span>
+            <bdi>{row.participantId}</bdi>
+          </span>
+        ) : null}
+        {/* The same person again (by ID, or else by name): a second try is worth a look. */}
+        {repeat ? (
+          <span className="block text-xs font-normal whitespace-nowrap text-form-strong">{repeat}</span>
+        ) : null}
+        {/* Until their columns have room, the status (below md) and the time (below sm) sit under the name. */}
         <span
-          className={`block text-xs sm:hidden ${row.inProgress ? 'text-form-strong' : 'font-normal text-graphite-soft'}`}
+          className={`block text-xs md:hidden ${row.inProgress ? 'text-form-strong' : 'font-normal text-graphite-soft'}`}
         >
           {row.inProgress ? 'Answering' : endedInWords(row.endedBy)}
+          <span className="font-normal text-graphite-soft sm:hidden"> · {duration(row.durationSeconds)}</span>
         </span>
+        {owner && !wide ? (
+          <button
+            type="button"
+            className="btn btn-quiet row-tool no-print -ml-2 mt-0.5 pointer-coarse:min-h-11"
+            aria-label={`Remove ${row.participantName}’s sheet`}
+            onClick={() => onRemove(row)}
+          >
+            Remove
+          </button>
+        ) : null}
       </td>
-      <td className="condensed tabular whitespace-nowrap text-right text-lg font-semibold">
+      {idLabel ? (
+        <td
+          className="hidden max-w-[12rem] truncate text-sm lg:table-cell"
+          title={row.participantId ?? undefined}
+        >
+          {row.participantId ? <bdi>{row.participantId}</bdi> : <span className="text-graphite-soft">—</span>}
+        </td>
+      ) : null}
+      <td className="condensed tabular whitespace-nowrap text-right text-lg font-semibold max-sm:pr-5!">
         {row.score}
         <span className="text-sm font-normal text-graphite-soft"> / {row.maxScore}</span>
         {row.passed === null ? null : (
@@ -314,18 +372,20 @@ const ResultRow = memo(function ResultRow({
           </span>
         )}
       </td>
-      <td className="hidden md:table-cell">
+      <td className="hidden lg:table-cell">
         <MarkStrip marks={row.marks} />
       </td>
-      <td className="tabular whitespace-nowrap text-right text-sm">{duration(row.durationSeconds)}</td>
-      <td className={`hidden text-sm sm:table-cell ${owner ? '' : 'pr-5! sm:pr-8!'}`}>
+      <td className="tabular hidden whitespace-nowrap text-right text-sm sm:table-cell">
+        {duration(row.durationSeconds)}
+      </td>
+      <td className={`hidden text-sm md:table-cell ${owner ? '' : 'pr-5! sm:pr-8!'}`}>
         {row.inProgress ? (
           <span className="font-medium text-form-strong">Answering</span>
         ) : (
           <span className="text-graphite-soft">{endedInWords(row.endedBy)}</span>
         )}
       </td>
-      {owner ? (
+      {owner && wide ? (
         <td className="no-print py-1! pr-3! text-right sm:pr-6!">
           <button
             type="button"

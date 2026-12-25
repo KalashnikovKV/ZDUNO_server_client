@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { api, errorMessage, errorStatus, useAttemptSheetQuery, type AttemptSheet } from '../api/api';
 import { PageSheet } from '../components/PageSheet';
-import { duration, endedInWords } from '../lib/format';
+import { duration, endedInWords, repeatSheet } from '../lib/format';
 import { PenBracket, PenMark, PenUnderline } from '../ui/PenMark';
 
 const LETTERS = 'ABCDEFGHIJ';
@@ -53,15 +53,30 @@ export function AttemptPage() {
   if (isLoading || !data) return <p className="text-graphite-soft">Loading the sheet…</p>;
 
   const { attempt, quiz } = data;
+  const repeat = repeatSheet(attempt);
   return (
     <PageSheet
       title={`${attempt.participantName}’s sheet`}
       meta={
         <>
-          {quiz.title} ·{' '}
-          {attempt.inProgress
-            ? `still answering, ${duration(attempt.durationSeconds)} so far`
-            : `${endedInWords(attempt.endedBy).toLowerCase()} after ${duration(attempt.durationSeconds)}`}
+          <p>
+            {quiz.title} ·{' '}
+            {attempt.inProgress
+              ? `still answering, ${duration(attempt.durationSeconds)} so far`
+              : `${endedInWords(attempt.endedBy).toLowerCase()} after ${duration(attempt.durationSeconds)}`}
+          </p>
+          {attempt.participantId || repeat ? (
+            <p>
+              {attempt.participantId ? (
+                <>
+                  {quiz.participantIdLabel ?? 'ID'}:{' '}
+                  <bdi className="font-medium text-graphite">{attempt.participantId}</bdi>
+                </>
+              ) : null}
+              {attempt.participantId && repeat ? ' · ' : null}
+              {repeat ? `${repeat} by this person` : null}
+            </p>
+          ) : null}
         </>
       }
       actions={back}

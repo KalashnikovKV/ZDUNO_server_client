@@ -2,10 +2,12 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useMeQuery, useSignOutMutation } from '../api/api';
 import { Logo } from '../ui/Logo';
 
+// Activity is the owners' log: an editor would only meet a page saying so.
 const NAV = [
   { to: '/quizzes', label: 'Quizzes' },
   { to: '/templates', label: 'Templates' },
   { to: '/team', label: 'Team' },
+  { to: '/activity', label: 'Activity', ownerOnly: true },
   { to: '/account', label: 'Account' },
 ];
 
@@ -55,15 +57,16 @@ export function Shell() {
           </div>
           <nav
             aria-label="Main"
-            // Below 360 px wide (a 320 px phone) the four tabs are narrower so that Account still fits.
-            className="order-last flex w-full gap-0 overflow-x-auto min-[360px]:gap-1 lg:order-none lg:w-auto"
+            // On a phone the five tabs of an owner (Activity is theirs only) share one row: the type
+            // and the padding shrink with the width, so Account still fits on a 320 px screen.
+            className="order-last flex w-full gap-0 overflow-x-auto sm:gap-1 lg:order-none lg:w-auto"
           >
-            {NAV.map((item) => (
+            {NAV.filter((item) => !item.ownerOnly || me?.user.role === 'owner').map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `condensed whitespace-nowrap border-b-[3px] px-1.5 pb-2.5 pt-1 text-base font-semibold min-[360px]:px-2.5 min-[360px]:text-lg ${
+                  `condensed whitespace-nowrap border-b-[3px] px-1 pb-2.5 pt-1 text-sm font-semibold min-[360px]:text-base min-[390px]:px-1.5 sm:px-2.5 sm:text-lg ${
                     isActive
                       ? 'border-graphite text-graphite'
                       : 'border-transparent text-form-strong hover:border-form-line'

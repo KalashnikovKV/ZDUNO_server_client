@@ -4,7 +4,7 @@ import { FocusOnNavigate } from './components/FocusOnNavigate';
 import { RequireAuth } from './components/RequireAuth';
 import { Shell } from './components/Shell';
 import { AttemptPage } from './pages/AttemptPage';
-import { AccountPage, NewQuizPage, PresentPage, TeamPage, TemplatesPage } from './pages/lazy';
+import { AccountPage, ActivityPage, NewQuizPage, PresentPage, TeamPage, TemplatesPage } from './pages/lazy';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { QuizPage } from './pages/QuizPage';
 import { QuizzesPage } from './pages/QuizzesPage';
@@ -55,6 +55,7 @@ const routeList: RouteObject[] = [
       { path: 'quizzes/:id/sheets/:attemptId', element: <AttemptPage /> },
       { path: 'templates', element: page(<TemplatesPage />) },
       { path: 'team', element: page(<TeamPage />) },
+      { path: 'activity', element: page(<ActivityPage />) },
       { path: 'account', element: page(<AccountPage />) },
       { path: '*', element: <NotFoundPage /> },
     ],

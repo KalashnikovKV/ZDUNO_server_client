@@ -8,3 +8,4 @@ export const TemplatesPage = lazy(() =>
 );
 export const TeamPage = lazy(() => import('./TeamPage').then((m) => ({ default: m.TeamPage })));
 export const AccountPage = lazy(() => import('./AccountPage').then((m) => ({ default: m.AccountPage })));
+export const ActivityPage = lazy(() => import('./ActivityPage').then((m) => ({ default: m.ActivityPage })));

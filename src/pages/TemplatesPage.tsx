@@ -1,7 +1,9 @@
 import { PageSheet } from '../components/PageSheet';
 import { TemplateList } from '../components/TemplateList';
+import { useDocumentTitle } from '../lib/title';
 
 export function TemplatesPage() {
+  useDocumentTitle('Templates · ZDUNO');
   return (
     <PageSheet
       title="Templates"

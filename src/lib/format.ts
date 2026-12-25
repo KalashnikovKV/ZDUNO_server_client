@@ -45,7 +45,7 @@ export const bareUrl = (url: string) => url.replace(/^https?:\/\//, '');
 
 /** How a finished sheet ended, in the words the results table uses. */
 export function endedInWords(endedBy: EndedBy | null): string {
-  if (endedBy === 'time_up') return 'Time ran out';
+  if (endedBy === 'time_up') return 'Time is up';
   if (endedBy === 'closed') return 'Quiz closed';
   return 'Handed in';
 }

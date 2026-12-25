@@ -106,7 +106,7 @@ export function QuizzesPage() {
         <p className="px-5 py-10 text-graphite-soft sm:px-8">Loading quizzes…</p>
       ) : quizzes.length === 0 ? (
         <div className="px-5 py-12 sm:px-8">
-          <h2 className="text-2xl">{filter === 'all' ? 'No quizzes yet' : 'Nothing here'}</h2>
+          <h2 className="text-2xl">{filter === 'all' ? 'No quizzes yet' : 'No quizzes with this status'}</h2>
           <p className="mt-1 max-w-[52ch] text-graphite-soft">
             {filter === 'all'
               ? 'Start from a ready-made template or a blank sheet. You can change every question before publishing.'

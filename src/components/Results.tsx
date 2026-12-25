@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   errorMessage,
@@ -22,6 +22,14 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
   const owner = useMeQuery().data?.user.role === 'owner';
   const [toRemove, setToRemove] = useState<AttemptResult | null>(null);
   const [removeAttempt, removing] = useRemoveAttemptMutation();
+  const resetRemoving = removing.reset;
+  const askToRemove = useCallback(
+    (row: AttemptResult) => {
+      resetRemoving();
+      setToRemove(row);
+    },
+    [resetRemoving],
+  );
 
   // A failed poll keeps the last results on screen: only a first load that fails has nothing to show.
   if (error && !data) {
@@ -34,6 +42,23 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
   if (isLoading || !data) return <p className="text-graphite-soft">Loading results…</p>;
 
   const { summary } = data;
+  const tiles: [string, string][] = [
+    ['Joined', String(summary.participants)],
+    ['Handed in', String(summary.finished)],
+    ['Average', summary.averagePercent === null ? '—' : `${summary.averagePercent}%`],
+    ['Best score', summary.bestScore === null ? '—' : `${summary.bestScore} of ${data.quiz.maxScore}`],
+    ...(summary.passed === null
+      ? []
+      : ([
+          [
+            `Passed (${data.quiz.passPercent ?? 0}%)`,
+            // "0 of 0" before anyone handed in says nothing.
+            summary.finished ? `${summary.passed} of ${summary.finished}` : '—',
+          ],
+        ] as [string, string][])),
+  ];
+  // Nobody has answered anything yet: one sentence instead of a "no answers" line per question.
+  const anyAnswers = data.questions.some((question) => question.correctPercent !== null);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <section className="sheet" aria-labelledby="results-title">
@@ -62,19 +87,15 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
             summary.passed === null ? 'sm:grid-cols-4' : 'sm:grid-cols-5'
           }`}
         >
-          {[
-            ['Joined', String(summary.participants)],
-            ['Handed in', String(summary.finished)],
-            ['Average', summary.averagePercent === null ? '—' : `${summary.averagePercent}%`],
-            [
-              'Best score',
-              summary.bestScore === null ? '—' : `${summary.bestScore} of ${data.quiz.maxScore}`,
-            ],
-            ...(summary.passed === null
-              ? []
-              : [[`Passed (${data.quiz.passPercent ?? 0}%)`, `${summary.passed} of ${summary.finished}`]]),
-          ].map(([label, value]) => (
-            <div key={label} className="bg-sheet px-5 py-3 sm:px-8">
+          {tiles.map(([label, value], index) => (
+            <div
+              key={label}
+              // Two tiles a row on a phone: an odd last one takes the whole row, so no empty
+              // tile is left showing the grid's line colour.
+              className={`bg-sheet px-5 py-3 sm:px-8 ${
+                index === tiles.length - 1 && tiles.length % 2 ? 'col-span-2 sm:col-span-1' : ''
+              }`}
+            >
               <dt className="label">{label}</dt>
               <dd className="condensed tabular text-[1.75rem] font-semibold leading-tight">{value}</dd>
             </div>
@@ -121,67 +142,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
               </thead>
               <tbody className="band-rows">
                 {data.attempts.map((row) => (
-                  <tr key={row.id} className="border-b border-form-line/60 [&>td]:px-3 [&>td]:py-2.5">
-                    <td className="condensed tabular pl-5! text-right text-lg font-semibold sm:pl-8!">
-                      {row.rank}
-                    </td>
-                    <td className="font-medium break-words sm:max-w-[16rem] sm:truncate">
-                      <Link
-                        to={`/quizzes/${quizId}/sheets/${row.id}`}
-                        aria-label={`Open ${row.participantName}’s sheet`}
-                        className="text-graphite underline decoration-form-line underline-offset-4 hover:decoration-form pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
-                      >
-                        {row.participantName}
-                      </Link>
-                      {/* On a phone the status column is hidden; the status moves under the name. */}
-                      <span
-                        className={`block text-xs sm:hidden ${row.inProgress ? 'text-form-strong' : 'font-normal text-graphite-soft'}`}
-                      >
-                        {row.inProgress ? 'Answering' : endedInWords(row.endedBy)}
-                      </span>
-                    </td>
-                    <td className="condensed tabular whitespace-nowrap text-right text-lg font-semibold">
-                      {row.score}
-                      <span className="text-sm font-normal text-graphite-soft"> / {row.maxScore}</span>
-                      {row.passed === null ? null : (
-                        <span
-                          className={`block font-sans text-xs font-semibold [font-stretch:normal] ${
-                            row.passed ? 'text-form-strong' : 'text-graphite-soft'
-                          }`}
-                        >
-                          {row.passed ? 'passed' : 'not passed'}
-                        </span>
-                      )}
-                    </td>
-                    <td className="hidden md:table-cell">
-                      <MarkStrip marks={row.marks} />
-                    </td>
-                    <td className="tabular whitespace-nowrap text-right text-sm">
-                      {duration(row.durationSeconds)}
-                    </td>
-                    <td className={`hidden text-sm sm:table-cell ${owner ? '' : 'pr-5! sm:pr-8!'}`}>
-                      {row.inProgress ? (
-                        <span className="font-medium text-form-strong">Answering</span>
-                      ) : (
-                        <span className="text-graphite-soft">{endedInWords(row.endedBy)}</span>
-                      )}
-                    </td>
-                    {owner ? (
-                      <td className="py-1! pr-3! text-right sm:pr-6!">
-                        <button
-                          type="button"
-                          className="btn btn-quiet min-h-9 px-2 text-base font-medium text-graphite-soft"
-                          aria-label={`Remove ${row.participantName}’s sheet`}
-                          onClick={() => {
-                            removing.reset();
-                            setToRemove(row);
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    ) : null}
-                  </tr>
+                  <ResultRow key={row.id} row={row} quizId={quizId} owner={owner} onRemove={askToRemove} />
                 ))}
               </tbody>
             </table>
@@ -200,36 +161,44 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
               question to see what people chose.
             </p>
           </header>
-          <ol className="grid gap-4 px-5 py-6 sm:px-8">
-            {data.questions.map((question) => (
-              <li
-                key={question.id}
-                className="grid grid-cols-[2rem_1fr] gap-x-2 sm:grid-cols-[2rem_minmax(0,1fr)_minmax(10rem,18rem)] sm:items-center sm:gap-x-4"
-              >
-                <span className="condensed tabular text-lg font-semibold text-form">{question.position}</span>
-                <p className="min-w-0 leading-snug">{question.prompt}</p>
-                <div className="col-start-2 mt-1.5 sm:col-start-3 sm:mt-0">
-                  <div
-                    className="h-3 overflow-hidden rounded-[2px] bg-form-tint"
-                    role="img"
-                    aria-label={
-                      question.correctPercent === null
+          {anyAnswers ? (
+            <ol className="grid gap-4 px-5 py-6 sm:px-8">
+              {data.questions.map((question) => (
+                <li
+                  key={question.id}
+                  className="grid grid-cols-[2rem_1fr] gap-x-2 sm:grid-cols-[2rem_minmax(0,1fr)_minmax(10rem,18rem)] sm:items-center sm:gap-x-4"
+                >
+                  <span className="condensed tabular text-lg font-semibold text-form">
+                    {question.position}
+                  </span>
+                  <p className="min-w-0 leading-snug">{question.prompt}</p>
+                  <div className="col-start-2 mt-1.5 sm:col-start-3 sm:mt-0">
+                    <div
+                      className="h-3 overflow-hidden rounded-[2px] bg-form-tint"
+                      role="img"
+                      aria-label={
+                        question.correctPercent === null
+                          ? 'No answers yet'
+                          : `${question.correctPercent}% right of ${question.answered} answers`
+                      }
+                    >
+                      <div className="h-full bg-form" style={{ width: `${question.correctPercent ?? 0}%` }} />
+                    </div>
+                    <p className="mt-0.5 text-sm text-graphite-soft" aria-hidden="true">
+                      {question.correctPercent === null
                         ? 'No answers yet'
-                        : `${question.correctPercent}% right of ${question.answered} answers`
-                    }
-                  >
-                    <div className="h-full bg-form" style={{ width: `${question.correctPercent ?? 0}%` }} />
+                        : `${question.correctPercent}% right, ${question.correct} of ${question.answered}`}
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-sm text-graphite-soft" aria-hidden="true">
-                    {question.correctPercent === null
-                      ? 'No answers yet'
-                      : `${question.correctPercent}% right, ${question.correct} of ${question.answered}`}
-                  </p>
-                </div>
-                <AnswerTally question={question} />
-              </li>
-            ))}
-          </ol>
+                  <AnswerTally question={question} />
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="px-5 py-6 text-graphite-soft sm:px-8">
+              No answers yet. Each question’s share of right answers appears here as sheets come in.
+            </p>
+          )}
         </section>
       ) : null}
 
@@ -257,8 +226,78 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
   );
 }
 
+/** One ranked sheet. Memoised: a poll returns the same row objects for sheets that did not change. */
+const ResultRow = memo(function ResultRow({
+  row,
+  quizId,
+  owner,
+  onRemove,
+}: {
+  row: AttemptResult;
+  quizId: string;
+  owner: boolean;
+  onRemove: (row: AttemptResult) => void;
+}) {
+  return (
+    <tr className="border-b border-form-line/60 [&>td]:px-3 [&>td]:py-2.5">
+      <td className="condensed tabular pl-5! text-right text-lg font-semibold sm:pl-8!">{row.rank}</td>
+      <td className="font-medium break-normal hyphens-none sm:max-w-[16rem] sm:truncate">
+        <Link
+          to={`/quizzes/${quizId}/sheets/${row.id}`}
+          aria-label={`Open ${row.participantName}’s sheet`}
+          className="text-graphite underline decoration-form-line underline-offset-4 hover:decoration-form pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+        >
+          <bdi>{row.participantName}</bdi>
+        </Link>
+        {/* On a phone the status column is hidden; the status moves under the name. */}
+        <span
+          className={`block text-xs sm:hidden ${row.inProgress ? 'text-form-strong' : 'font-normal text-graphite-soft'}`}
+        >
+          {row.inProgress ? 'Answering' : endedInWords(row.endedBy)}
+        </span>
+      </td>
+      <td className="condensed tabular whitespace-nowrap text-right text-lg font-semibold">
+        {row.score}
+        <span className="text-sm font-normal text-graphite-soft"> / {row.maxScore}</span>
+        {row.passed === null ? null : (
+          <span
+            className={`block font-sans text-xs font-semibold [font-stretch:normal] ${
+              row.passed ? 'text-form-strong' : 'text-graphite-soft'
+            }`}
+          >
+            {row.passed ? 'passed' : 'not passed'}
+          </span>
+        )}
+      </td>
+      <td className="hidden md:table-cell">
+        <MarkStrip marks={row.marks} />
+      </td>
+      <td className="tabular whitespace-nowrap text-right text-sm">{duration(row.durationSeconds)}</td>
+      <td className={`hidden text-sm sm:table-cell ${owner ? '' : 'pr-5! sm:pr-8!'}`}>
+        {row.inProgress ? (
+          <span className="font-medium text-form-strong">Answering</span>
+        ) : (
+          <span className="text-graphite-soft">{endedInWords(row.endedBy)}</span>
+        )}
+      </td>
+      {owner ? (
+        <td className="py-1! pr-3! text-right sm:pr-6!">
+          <button
+            type="button"
+            className="btn btn-quiet min-h-9 px-2 text-base font-medium text-graphite-soft"
+            aria-label={`Remove ${row.participantName}’s sheet`}
+            onClick={() => onRemove(row)}
+          >
+            Remove
+          </button>
+        </td>
+      ) : null}
+    </tr>
+  );
+});
+
 /** One small box per question: filled = right, red-pen cross = wrong, empty = no answer. */
-function MarkStrip({ marks }: { marks: AttemptResult['marks'] }) {
+const MarkStrip = memo(function MarkStrip({ marks }: { marks: AttemptResult['marks'] }) {
   const right = marks.filter((m) => m === true).length;
   const wrong = marks.filter((m) => m === false).length;
   return (
@@ -283,4 +322,4 @@ function MarkStrip({ marks }: { marks: AttemptResult['marks'] }) {
       ))}
     </span>
   );
-}
+});

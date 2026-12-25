@@ -31,7 +31,7 @@ interface QuestionEditorProps {
   onRemove: () => void;
 }
 
-/** One question of the answer key: the right options are filled in, as on a teacher's key sheet. */
+/** One question of the answer key: the correct options are filled in, as on a teacher's key sheet. */
 export function QuestionEditor({
   number,
   total,
@@ -194,8 +194,8 @@ export function QuestionEditor({
           <fieldset className="mt-4">
             <legend className="label">
               {question.type === 'single'
-                ? 'Options: fill the circle of the right one'
-                : 'Options: fill the square of every right one'}
+                ? 'Options: fill the circle of the correct one'
+                : 'Options: fill the square of every correct one'}
             </legend>
             <ul className="mt-2 grid gap-1.5">
               {question.options.map((option, index) => (
@@ -206,7 +206,7 @@ export function QuestionEditor({
                     data-marked={option.correct || undefined}
                     data-shape={question.type === 'multiple' ? 'square' : undefined}
                     aria-pressed={option.correct}
-                    aria-label={`Option ${LETTERS[index]} is right`}
+                    aria-label={`Option ${LETTERS[index]} is correct`}
                     onClick={() => onChange(toggleCorrect(question, index))}
                   >
                     <span>{LETTERS[index]}</span>

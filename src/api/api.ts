@@ -474,10 +474,15 @@ export const errorDetails = (error: AnyError) => body(error)?.details ?? [];
 
 export function errorMessage(error: AnyError): string {
   if (!error) return '';
+  // The rate limiter's own wording is technical; a locked account keeps the server's message,
+  // which says how long the lock lasts.
+  if (errorStatus(error) === 429 && errorCode(error) !== 'account_locked') {
+    return 'Too many tries. Wait a minute and try again.';
+  }
   const message = body(error)?.message;
   if (message) return message;
   if ('status' in error && error.status === 'FETCH_ERROR') {
-    return 'No connection to the ZDUNO server. Check that it is running and try again.';
+    return 'No connection to ZDUNO. Check your internet and try again.';
   }
   return 'Something went wrong. Try again.';
 }

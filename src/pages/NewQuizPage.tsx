@@ -14,9 +14,18 @@ export function NewQuizPage() {
 
   return (
     <PageSheet title="New quiz">
-      <section aria-labelledby="blank-title" className="border-b-2 border-graphite px-5 py-7 sm:px-8">
+      <section aria-labelledby="templates-title">
+        <div className="px-5 pb-2 pt-7 sm:px-8">
+          <h2 id="templates-title" className="text-2xl">
+            From a template
+          </h2>
+          <p className="text-graphite-soft">The draft gets the template’s questions and answer key.</p>
+        </div>
+        <TemplateList />
+      </section>
+      <section aria-labelledby="blank-title" className="border-t-2 border-graphite px-5 py-7 sm:px-8">
         <h2 id="blank-title" className="text-2xl">
-          Blank sheet
+          Or start from a blank sheet
         </h2>
         <p className="text-graphite-soft">Name the quiz now; questions come next.</p>
         <form
@@ -40,7 +49,7 @@ export function NewQuizPage() {
               placeholder="Week 1 onboarding check"
             />
           </Field>
-          <Field id="limit" label="Time limit">
+          <Field id="limit" label="Time limit for the whole quiz">
             <select
               id="limit"
               className="input"
@@ -63,15 +72,6 @@ export function NewQuizPage() {
             {errorMessage(error)}
           </p>
         ) : null}
-      </section>
-      <section aria-labelledby="templates-title">
-        <div className="px-5 pb-2 pt-7 sm:px-8">
-          <h2 id="templates-title" className="text-2xl">
-            From a template
-          </h2>
-          <p className="text-graphite-soft">The draft gets the template’s questions and answer key.</p>
-        </div>
-        <TemplateList />
       </section>
     </PageSheet>
   );

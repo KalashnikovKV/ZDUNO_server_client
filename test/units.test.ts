@@ -55,7 +55,7 @@ describe('editor rules', () => {
     expect(problemsOf(blankQuestion('single'))).toEqual([
       'Write the question.',
       'Fill in every option or remove the empty ones.',
-      'Fill the circle of the one right option.',
+      'Fill the circle of the one correct option.',
     ]);
     expect(problemsOf(choice('single', [true, false]))).toEqual([]);
     expect(problemsOf({ ...blankQuestion('text'), prompt: 'Q', answers: ['au', 'AU'] })).toEqual([
@@ -121,6 +121,13 @@ describe('formatting and navigation', () => {
     expect(safeNext('https://evil.test')).toBe('/quizzes');
     expect(safeNext('/\\evil.test')).toBe('/quizzes');
     expect(safeNext(null)).toBe('/quizzes');
+    // ?next=/%09/evil.test and friends arrive decoded; browsers drop the tab or line break and
+    // would read what is left as //evil.test.
+    expect(safeNext(decodeURIComponent('/%09/evil.test'))).toBe('/quizzes');
+    expect(safeNext(decodeURIComponent('/%0A/evil.test'))).toBe('/quizzes');
+    expect(safeNext(decodeURIComponent('/%0D/evil.test'))).toBe('/quizzes');
+    expect(safeNext('/quizzes\\..\\..\\evil')).toBe('/quizzes');
+    expect(safeNext('/quizzes?status=draft#top')).toBe('/quizzes?status=draft#top');
   });
 });
 

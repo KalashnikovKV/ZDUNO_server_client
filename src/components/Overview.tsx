@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   errorMessage,
-  useCloseQuizMutation,
   useDeleteQuizMutation,
   useDuplicateQuizMutation,
   useMeQuery,
+  useQuizQuery,
   useSaveAsTemplateMutation,
   type QuizDetail,
 } from '../api/api';
@@ -14,21 +14,38 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { CopyButton } from '../ui/CopyButton';
 import { QrCode } from '../ui/QrCode';
 import { StatusStamp } from '../ui/StatusStamp';
+import { CloseQuizDialog } from './CloseQuizDialog';
 import { KeyPreview } from './KeyPreview';
 import { Results } from './Results';
 
 /** A published or closed quiz: how to join, what to do next, and the results. */
-export function Overview({ quiz }: { quiz: QuizDetail }) {
+export function Overview({ quiz, justPublished = false }: { quiz: QuizDetail; justPublished?: boolean }) {
   const navigate = useNavigate();
   const { data: me } = useMeQuery();
   const [dialog, setDialog] = useState<'close' | 'delete' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showKey, setShowKey] = useState(false);
-  const [close, closing] = useCloseQuizMutation();
   const [duplicate, duplicating] = useDuplicateQuizMutation();
   const [saveAsTemplate, savingTemplate] = useSaveAsTemplateMutation();
   const [remove, removing] = useDeleteQuizMutation();
   const live = quiz.status === 'published';
+  // Right after Publish the editor is gone: focus moves to the title and the code is announced.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const announcedFor = useRef(false);
+  useEffect(() => {
+    if (!justPublished || announcedFor.current || !live) return;
+    announcedFor.current = true;
+    headingRef.current?.focus();
+    setAnnouncement(`Published. Code ${quiz.accessCode ?? ''}`);
+  }, [justPublished, live, quiz.accessCode]);
+  // A colleague may close the quiz: while it is live, re-read it now and then (not in a
+  // background tab), so the code and the QR code do not stay up for a closed quiz.
+  useQuizQuery(quiz.id, {
+    pollingInterval: live ? 15_000 : 0,
+    skipPollingIfUnfocused: true,
+    refetchOnFocus: live,
+  });
   const link = `${me?.participantAppUrl ?? window.location.origin}/q/${quiz.accessCode ?? ''}`;
 
   return (
@@ -43,7 +60,12 @@ export function Overview({ quiz }: { quiz: QuizDetail }) {
                 : `Closed ${when(quiz.closedAt ?? quiz.updatedAt).replace(/^\w/, (c) => c.toLowerCase())}`}
             </span>
           </div>
-          <h1 className="mt-2 text-[2rem] sm:text-[2.5rem]">{quiz.title}</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-[2rem] focus:outline-none sm:text-[2.5rem]">
+            {quiz.title}
+          </h1>
+          <p role="status" className="sr-only">
+            {announcement}
+          </p>
           <p className="text-graphite-soft">
             {plural(quiz.questions.length, 'question')}, {plural(quiz.maxScore, 'point')},{' '}
             {duration(quiz.timeLimitSeconds)} to answer
@@ -59,6 +81,7 @@ export function Overview({ quiz }: { quiz: QuizDetail }) {
                   className="btn btn-primary"
                   target="_blank"
                   rel="noopener"
+                  aria-describedby="present-hint"
                 >
                   Open presenter screen
                 </Link>
@@ -87,7 +110,7 @@ export function Overview({ quiz }: { quiz: QuizDetail }) {
               onClick={() => {
                 void saveAsTemplate(quiz.id)
                   .unwrap()
-                  .then(() => setNotice('Saved as a template for your team.'))
+                  .then(() => setNotice('Saved as a template for your company.'))
                   .catch(() => undefined);
               }}
             >
@@ -95,10 +118,16 @@ export function Overview({ quiz }: { quiz: QuizDetail }) {
             </button>
             {me?.user.role === 'owner' ? (
               <button type="button" className="btn btn-quiet text-pen!" onClick={() => setDialog('delete')}>
-                Delete
+                Delete quiz
               </button>
             ) : null}
           </div>
+          {live ? (
+            <p id="present-hint" className="mt-2 text-sm text-graphite-soft">
+              The presenter screen is for a projector or a shared screen: the code, a QR code and who has
+              joined, in large type. It opens in a new tab.
+            </p>
+          ) : null}
           {notice || duplicating.error || savingTemplate.error ? (
             <p role="status" className="notice mt-4" data-tone={notice ? undefined : 'error'}>
               {notice ?? errorMessage(duplicating.error ?? savingTemplate.error)}
@@ -110,17 +139,20 @@ export function Overview({ quiz }: { quiz: QuizDetail }) {
           <div className="grid gap-6 px-5 py-6 sm:px-8 md:grid-cols-[1fr_auto] md:items-center">
             <div className="min-w-0">
               <p className="label mb-2">Code to join</p>
-              <p
-                className="flex gap-1.5 sm:gap-2"
-                role="img"
-                aria-label={`Code ${quiz.accessCode.split('').join(' ')}`}
-              >
-                {quiz.accessCode.split('').map((char, index) => (
-                  <span key={index} className="char-box" aria-hidden="true">
-                    {char}
-                  </span>
-                ))}
-              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <p
+                  className="flex gap-1.5 sm:gap-2"
+                  role="img"
+                  aria-label={`Code ${quiz.accessCode.split('').join(' ')}`}
+                >
+                  {quiz.accessCode.split('').map((char, index) => (
+                    <span key={index} className="char-box" aria-hidden="true">
+                      {char}
+                    </span>
+                  ))}
+                </p>
+                <CopyButton text={quiz.accessCode} label="Copy code" />
+              </div>
               <p className="label mb-1 mt-5">Link for phones and laptops</p>
               <div className="flex flex-wrap items-center gap-3">
                 <a
@@ -161,27 +193,20 @@ export function Overview({ quiz }: { quiz: QuizDetail }) {
 
       <Results quizId={quiz.id} live={live} />
 
-      <ConfirmDialog
+      <CloseQuizDialog
+        quizId={quiz.id}
         open={dialog === 'close'}
-        title="Close this quiz?"
-        confirmLabel="Close quiz"
-        busy={closing.isLoading}
-        error={closing.error ? errorMessage(closing.error) : undefined}
         onCancel={() => setDialog(null)}
-        onConfirm={() => {
-          void close(quiz.id)
-            .unwrap()
-            .then(() => setDialog(null))
-            .catch(() => undefined);
+        onDone={(alreadyClosed) => {
+          setDialog(null);
+          if (alreadyClosed) setNotice('A colleague had already closed this quiz.');
         }}
-      >
-        Nobody new can join, and sheets still open are handed in as they are. Results stay available.
-      </ConfirmDialog>
+      />
 
       <ConfirmDialog
         open={dialog === 'delete'}
         title="Delete this quiz and its results?"
-        confirmLabel="Delete for good"
+        confirmLabel="Delete quiz"
         tone="danger"
         busy={removing.isLoading}
         error={removing.error ? errorMessage(removing.error) : undefined}

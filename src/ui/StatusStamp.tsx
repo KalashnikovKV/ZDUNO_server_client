@@ -1,20 +1,24 @@
+import { useEffect, useRef, useState } from 'react';
 import type { QuizStatus } from '../api/api';
 
-const LOOK: Record<QuizStatus, { label: string; className: string }> = {
-  draft: { label: 'Draft', className: 'border-dashed border-form-line text-graphite-soft' },
-  published: { label: 'Live', className: 'border-graphite bg-graphite text-sheet' },
-  closed: { label: 'Closed', className: 'border-form-line bg-form-tint text-form-strong' },
-};
+const LABEL: Record<QuizStatus, string> = { draft: 'Draft', published: 'Live', closed: 'Closed' };
 
-/** Draft is an empty box, Live is filled in graphite, Closed is set aside in form ink. */
+/**
+ * A rubber stamp: Draft is a dashed graphite box, Live is green ink set at −2° that thumps once
+ * when the status changes, Closed is solid graphite. The status is real text, so screen readers read it.
+ */
 export function StatusStamp({ status }: { status: QuizStatus }) {
-  const look = LOOK[status];
+  const previous = useRef(status);
+  const [thump, setThump] = useState(0);
+  useEffect(() => {
+    if (previous.current !== status) {
+      previous.current = status;
+      setThump((n) => n + 1);
+    }
+  }, [status]);
   return (
-    <span
-      className={`condensed inline-flex items-center gap-1.5 rounded-[4px] border-[1.5px] px-2 py-0.5 text-sm font-semibold leading-5 ${look.className}`}
-    >
-      {status === 'published' ? <span className="h-2 w-2 rounded-full bg-sheet" aria-hidden="true" /> : null}
-      {look.label}
+    <span key={thump} className="stamp" data-status={status} data-thump={thump > 0 ? '' : undefined}>
+      {LABEL[status]}
     </span>
   );
 }

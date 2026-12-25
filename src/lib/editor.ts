@@ -101,8 +101,8 @@ export function problemsOf(question: EditorQuestion): string[] {
     problems.push('Two options say the same thing.');
   }
   const marked = question.options.filter((o) => o.correct).length;
-  if (question.type === 'single' && marked !== 1) problems.push('Fill the circle of the one right option.');
-  if (question.type === 'multiple' && marked < 1) problems.push('Fill the square of every right option.');
+  if (question.type === 'single' && marked !== 1) problems.push('Fill the circle of the one correct option.');
+  if (question.type === 'multiple' && marked < 1) problems.push('Fill the square of every correct option.');
   return problems;
 }
 

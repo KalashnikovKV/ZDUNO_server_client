@@ -1,20 +1,22 @@
+import { Suspense, type ReactNode } from 'react';
 import { Navigate, type RouteObject } from 'react-router-dom';
 import { RequireAuth } from './components/RequireAuth';
 import { Shell } from './components/Shell';
-import { AccountPage } from './pages/AccountPage';
 import { AttemptPage } from './pages/AttemptPage';
-import { NewQuizPage } from './pages/NewQuizPage';
+import { AccountPage, NewQuizPage, PresentPage, TeamPage, TemplatesPage } from './pages/lazy';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { PresentPage } from './pages/PresentPage';
 import { QuizPage } from './pages/QuizPage';
 import { QuizzesPage } from './pages/QuizzesPage';
+import { RouteError } from './pages/RouteError';
 import { SetPasswordPage } from './pages/SetPasswordPage';
 import { SignInPage } from './pages/SignInPage';
 import { SignUpPage } from './pages/SignUpPage';
-import { TeamPage } from './pages/TeamPage';
-import { TemplatesPage } from './pages/TemplatesPage';
 
-export const routes: RouteObject[] = [
+const page = (element: ReactNode) => (
+  <Suspense fallback={<p className="text-graphite-soft">Loading…</p>}>{element}</Suspense>
+);
+
+const routeList: RouteObject[] = [
   { path: '/sign-in', element: <SignInPage /> },
   { path: '/sign-up', element: <SignUpPage /> },
   {
@@ -29,7 +31,11 @@ export const routes: RouteObject[] = [
     path: '/quizzes/:id/present',
     element: (
       <RequireAuth>
-        <PresentPage />
+        <Suspense
+          fallback={<main className="grid min-h-dvh place-items-center text-graphite-soft">Loading…</main>}
+        >
+          <PresentPage />
+        </Suspense>
       </RequireAuth>
     ),
   },
@@ -43,13 +49,16 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Navigate to="/quizzes" replace /> },
       { path: 'quizzes', element: <QuizzesPage /> },
-      { path: 'quizzes/new', element: <NewQuizPage /> },
+      { path: 'quizzes/new', element: page(<NewQuizPage />) },
       { path: 'quizzes/:id', element: <QuizPage /> },
       { path: 'quizzes/:id/sheets/:attemptId', element: <AttemptPage /> },
-      { path: 'templates', element: <TemplatesPage /> },
-      { path: 'team', element: <TeamPage /> },
-      { path: 'account', element: <AccountPage /> },
+      { path: 'templates', element: page(<TemplatesPage />) },
+      { path: 'team', element: page(<TeamPage />) },
+      { path: 'account', element: page(<AccountPage />) },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
 ];
+
+/** Every page breaks into a calm page of our own, not the router's developer message. */
+export const routes: RouteObject[] = routeList.map((route) => ({ ...route, errorElement: <RouteError /> }));

@@ -11,6 +11,8 @@ export function QuizPage() {
   const { data: quiz, error, isLoading, refetch } = useQuizQuery(id, { skip: !valid });
   // Bumped to start the editor again from the server's version (someone else saved meanwhile).
   const [generation, setGeneration] = useState(0);
+  // Set when this page published the quiz: the live page then takes focus and says so.
+  const [justPublished, setJustPublished] = useState(false);
 
   if (!valid || errorStatus(error) === 404 || errorStatus(error) === 400) {
     return (
@@ -41,8 +43,9 @@ export function QuizPage() {
         await refetch();
         setGeneration((count) => count + 1);
       }}
+      onPublished={() => setJustPublished(true)}
     />
   ) : (
-    <Overview quiz={quiz} />
+    <Overview quiz={quiz} justPublished={justPublished} />
   );
 }

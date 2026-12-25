@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate } from 'react-router-dom';
 import {
+  errorCode,
   errorDetails,
   errorMessage,
   errorStatus,
@@ -45,6 +46,10 @@ interface Snapshot {
   questions: unknown[];
 }
 
+/** A newer version from a colleague (412) or a quiz they published meanwhile (409 quiz_locked). */
+const isConflict = (error: Parameters<typeof errorStatus>[0]) =>
+  errorStatus(error) === 412 || (errorStatus(error) === 409 && errorCode(error) === 'quiz_locked');
+
 const snapshot = (draft: Draft) =>
   JSON.stringify({
     title: draft.title.trim(),
@@ -62,7 +67,16 @@ const FIELD_NAMES: Readonly<Record<string, string>> = {
   passPercent: 'Pass mark',
 };
 
-export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => Promise<void> }) {
+export function Editor({
+  quiz,
+  onReload,
+  onPublished,
+}: {
+  quiz: QuizDetail;
+  onReload: () => Promise<void>;
+  /** Called once the server has published the quiz, before the page shows it live. */
+  onPublished?: () => void;
+}) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft>(() => ({
     title: quiz.title,
@@ -85,7 +99,9 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
   const [deleted, setDeleted] = useState<{ question: DraftQuestion; index: number } | null>(null);
   // Where focus goes once the list has changed under it: the button pressed may have moved or
   // gone, and focus must not fall back to the top of the page.
-  const focusNext = useRef<{ key: string; on: 'up' | 'down' | 'prompt' } | 'add' | null>(null);
+  const focusNext = useRef<{ key: string; on: 'up' | 'down' | 'prompt' } | 'add' | 'undo' | null>(null);
+  // Said by a screen reader after a change that is only seen: a question moved.
+  const [announcement, setAnnouncement] = useState('');
 
   const [updateQuiz, updating] = useUpdateQuizMutation();
   const [saveQuestions, savingQuestions] = useSaveQuestionsMutation();
@@ -123,9 +139,11 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
   // not overwritten (412 draft_changed).
   const version = useRef(quiz.updatedAt);
   const [reloading, setReloading] = useState(false);
-  // Saving or publishing found a newer version from a colleague.
-  const conflictError = errorStatus(publishing.error) === 412 ? publishing.error : saveError;
-  const changedElsewhere = errorStatus(conflictError) === 412;
+  // Saving or publishing found a newer version from a colleague (412), or the quiz a colleague
+  // published meanwhile (409 quiz_locked): either way the editor offers the server's version.
+  const conflictError = isConflict(publishing.error) ? publishing.error : saveError;
+  const changedElsewhere = isConflict(conflictError);
+  const publishedElsewhere = changedElsewhere && errorCode(conflictError) === 'quiz_locked';
 
   /** Marks what blocks saving and brings the first problem into view. */
   function revealProblems() {
@@ -170,6 +188,11 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
       sheet?.querySelector<HTMLElement>('[data-add-question] button:not(:disabled)')?.focus();
       return;
     }
+    if (next === 'undo') {
+      // The Undo button sits beside the sheet on wide screens, in the bottom bar on phones.
+      sheet?.parentElement?.querySelector<HTMLElement>('[data-undo]')?.focus();
+      return;
+    }
     const item = sheet?.querySelector<HTMLElement>(`li[data-key="${next.key}"]`);
     if (!item) return;
     if (next.on === 'prompt') {
@@ -185,8 +208,8 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
   function deleteQuestion(index: number) {
     const question = draft.questions[index];
     if (!question) return;
-    const after = draft.questions[index + 1] ?? draft.questions[index - 1];
-    focusNext.current = after ? { key: after.key, on: 'prompt' } : 'add';
+    // Focus goes to Undo, right where the deletion is reported: one key brings the question back.
+    focusNext.current = 'undo';
     setDeleted({ question, index });
     setQuestions((qs) => qs.filter((q) => q.key !== question.key));
   }
@@ -258,10 +281,11 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
     try {
       await publish({ id: quiz.id, baseVersion: version.current }).unwrap();
       setDialog(null);
+      onPublished?.();
     } catch (error) {
       // A colleague's newer version: the notice beside the draft offers to load it. Other
       // problems are shown in the dialog.
-      if (errorStatus(error as Parameters<typeof errorStatus>[0]) === 412) setDialog(null);
+      if (isConflict(error as Parameters<typeof errorStatus>[0])) setDialog(null);
     }
   }
 
@@ -290,7 +314,11 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
       ) : null}
       {changedElsewhere ? (
         <div role="alert" className="notice mt-3 text-sm" data-tone="error">
-          <p>{errorMessage(conflictError)}</p>
+          <p>
+            {publishedElsewhere
+              ? 'A colleague published this quiz meanwhile, so it can no longer be edited.'
+              : errorMessage(conflictError)}
+          </p>
           <button
             type="button"
             className="btn btn-quiet mt-1 -ml-2 min-h-0 px-2 py-1"
@@ -301,7 +329,11 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
               void onReload().finally(() => setReloading(false));
             }}
           >
-            {reloading ? 'Loading…' : 'Load their version'}
+            {reloading
+              ? 'Loading…'
+              : publishedElsewhere
+                ? 'Open the published quiz'
+                : 'Load the other version'}
           </button>
         </div>
       ) : saveError && !errorDetails(saveError).length ? (
@@ -335,6 +367,7 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
               <button
                 type="button"
                 className="btn btn-quiet mt-1 -ml-2 min-h-0 px-2 py-1"
+                data-undo
                 onClick={undoDelete}
               >
                 Undo
@@ -347,8 +380,11 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={!dirty || saving}
-          onClick={() => void save()}
+          // aria-disabled, not disabled: a disabled button drops focus to the page once it saved.
+          aria-disabled={!dirty || saving}
+          onClick={() => {
+            if (dirty && !saving) void save();
+          }}
         >
           Save draft
         </button>
@@ -377,6 +413,9 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <section ref={sheetRef} className="group/editor sheet" aria-label="Quiz editor">
         <header className="border-b-2 border-graphite px-5 pb-5 pt-6 sm:px-8">
+          <p role="status" className="sr-only">
+            {announcement}
+          </p>
           {/* The visible title is an input; the page still needs a heading to navigate by. */}
           <h1 className="sr-only">Draft: {draft.title.trim() || 'Untitled quiz'}</h1>
           <div className="flex items-center gap-3">
@@ -386,11 +425,16 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
           <label htmlFor="quiz-title" className="sr-only">
             Title
           </label>
-          <input
+          {/* A one-line field that wraps: a long title stays readable on a phone instead of being cut. */}
+          <textarea
             id="quiz-title"
-            className="mt-3 w-full border-0 border-b-2 border-form-line bg-transparent pb-1 text-[2rem] font-[650] [font-stretch:82%] focus-visible:border-graphite focus-visible:outline-none sm:text-[2.375rem]"
+            rows={1}
+            className="mt-3 block w-full resize-none border-0 border-b-2 border-form-line bg-transparent pb-1 text-[1.75rem] leading-tight font-[650] [field-sizing:content] [font-stretch:82%] focus-visible:border-graphite focus-visible:outline-none sm:text-[2.375rem]"
             value={draft.title}
-            onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+            onChange={(event) => setDraft({ ...draft, title: event.target.value.replace(/\s*\n\s*/g, ' ') })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.preventDefault();
+            }}
             maxLength={120}
             placeholder="Quiz title"
             aria-invalid={showProblems && !draft.title.trim() ? true : undefined}
@@ -416,7 +460,7 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
             <div className="grid content-start gap-3">
               <div>
                 <label htmlFor="quiz-limit" className="label mb-1">
-                  Time limit
+                  Time limit for the whole quiz
                 </label>
                 <select
                   id="quiz-limit"
@@ -460,7 +504,7 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
                 </select>
                 <p id="quiz-pass-hint" className="mt-1 text-sm text-graphite-soft">
                   {draft.passPercent === null
-                    ? 'For check-ups: participants see passed or not.'
+                    ? 'No pass mark: participants see only their score.'
                     : maxScore > 0
                       ? `Pass with ${pointsToPass(draft.passPercent, maxScore)} of ${maxScore} points.`
                       : 'Add questions to see the points needed.'}
@@ -474,7 +518,7 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
           <div className="px-5 py-10 sm:px-8">
             <h2 className="text-2xl">No questions yet</h2>
             <p className="text-graphite-soft">
-              Add the first one below. Fill the right answers in as you go: that is the answer key.
+              Add the first one below. Fill the correct answers in as you go: that is the answer key.
             </p>
           </div>
         ) : (
@@ -490,6 +534,9 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
                 onChange={(next) => setQuestions((qs) => qs.map((q, i) => (i === index ? next : q)))}
                 onMove={(direction) => {
                   focusNext.current = { key: question.key, on: direction < 0 ? 'up' : 'down' };
+                  setAnnouncement(
+                    `Question moved to position ${index + direction + 1} of ${draft.questions.length}.`,
+                  );
                   setQuestions((qs) => move(qs, index, index + direction));
                 }}
                 onDuplicate={() => {
@@ -573,7 +620,7 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
             onClick={() => {
               void saveAsTemplate(quiz.id)
                 .unwrap()
-                .then(() => setNotice('Saved as a template for your team.'))
+                .then(() => setNotice('Saved as a template for your company.'))
                 .catch(() => setNotice(null));
             }}
           >
@@ -594,11 +641,7 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
         title="Publish this quiz?"
         confirmLabel="Publish and get the code"
         busy={publishing.isLoading || saving}
-        error={
-          publishing.error && errorStatus(publishing.error) !== 412
-            ? errorMessage(publishing.error)
-            : undefined
-        }
+        error={publishing.error && !isConflict(publishing.error) ? errorMessage(publishing.error) : undefined}
         onCancel={() => setDialog(null)}
         onConfirm={() => void onPublish()}
       >
@@ -632,7 +675,7 @@ export function Editor({ quiz, onReload }: { quiz: QuizDetail; onReload: () => P
       <ConfirmDialog
         open={blocker.state === 'blocked'}
         title="Leave without saving?"
-        confirmLabel="Leave and lose changes"
+        confirmLabel="Leave without saving"
         tone="danger"
         onCancel={() => blocker.reset?.()}
         onConfirm={() => blocker.proceed?.()}

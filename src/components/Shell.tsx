@@ -24,12 +24,15 @@ export function Shell() {
       </a>
       <header className="border-b-2 border-graphite bg-sheet">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-4 pt-3 sm:px-8">
-          <Link to="/quizzes" className="flex min-w-0 items-baseline gap-3 pb-3">
-            {/* The name comes from what is shown, so speech input can say "click Kestrel Freight". */}
+          {/* One name for the whole link, starting with what is shown, so speech input can still
+              say "click ZDUNO". */}
+          <Link
+            to="/quizzes"
+            className="flex min-w-0 items-baseline gap-3 pb-3"
+            aria-label={`ZDUNO, ${me?.company.name ?? ''}, all quizzes`}
+          >
             <Logo className="text-[1.75rem]" />
-            <span className="sr-only">, </span>
             <span className="condensed truncate text-graphite-soft">{me?.company.name}</span>
-            <span className="sr-only">, all quizzes</span>
           </Link>
           <nav
             aria-label="Main"

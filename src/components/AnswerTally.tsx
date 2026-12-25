@@ -1,6 +1,6 @@
 import type { QuizResults } from '../api/api';
 import type { ReactNode } from 'react';
-import { plural } from '../lib/format';
+import { clip, plural } from '../lib/format';
 import { PenMark } from '../ui/PenMark';
 
 const LETTERS = 'ABCDEFGHIJ';
@@ -16,7 +16,10 @@ export function AnswerTally({ question }: { question: ResultQuestion }) {
   const rejected = question.typed.some((group) => !group.correct);
   return (
     <details className="col-start-2 mt-2 sm:col-end-4">
-      <summary className="w-fit cursor-pointer text-sm font-semibold text-form-strong hover:underline pointer-coarse:py-3">
+      <summary
+        className="w-fit cursor-pointer text-sm font-semibold text-form-strong hover:underline pointer-coarse:py-3"
+        aria-label={`What people answered: ${clip(question.prompt, 60)}`}
+      >
         What people answered
       </summary>
       <div className="mt-2 rounded-[4px] border border-form-line bg-sheet px-3 py-3 sm:px-4">

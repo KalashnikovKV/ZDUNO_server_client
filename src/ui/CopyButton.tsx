@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 
-/** Copies text to the clipboard and says so for two seconds. */
+/**
+ * Copies text to the clipboard. The button keeps its name; what happened is said beside it, in a
+ * status region a screen reader announces.
+ */
 export function CopyButton({
   text,
   label = 'Copy',
@@ -19,19 +22,22 @@ export function CopyButton({
   }, [state]);
 
   return (
-    <button
-      type="button"
-      className={`btn btn-secondary ${className}`}
-      onClick={() => {
-        navigator.clipboard.writeText(text).then(
-          () => setState('copied'),
-          () => setState('failed'),
-        );
-      }}
-    >
-      <span aria-live="polite">
-        {state === 'copied' ? 'Copied' : state === 'failed' ? 'Select and copy' : label}
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        className={`btn btn-secondary ${className}`}
+        onClick={() => {
+          navigator.clipboard.writeText(text).then(
+            () => setState('copied'),
+            () => setState('failed'),
+          );
+        }}
+      >
+        {label}
+      </button>
+      <span role="status" className="text-sm text-graphite-soft">
+        {state === 'copied' ? 'Copied.' : state === 'failed' ? 'Could not copy: select it and copy.' : ''}
       </span>
-    </button>
+    </span>
   );
 }

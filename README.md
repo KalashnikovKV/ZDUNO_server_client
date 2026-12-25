@@ -14,7 +14,7 @@
 ![Redux Toolkit](https://img.shields.io/badge/RTK_Query-2.17-2F7D55?logo=redux&logoColor=white)
 ![Vite 8](https://img.shields.io/badge/Vite-8-2B2E33?logo=vite&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind-4-2F7D55?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-65_passing-2F7D55)
+![Tests](https://img.shields.io/badge/tests-86_passing-2F7D55)
 ![npm audit](https://img.shields.io/badge/npm_audit-0_vulnerabilities-2F7D55)
 
 [Возможности](#возможности) · [Запуск](#запуск) · [Дизайн](#дизайн) · [Безопасность](#безопасность) · [Разработка](#разработка)

@@ -60,6 +60,7 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
                   type="button"
                   className="btn btn-quiet"
                   aria-expanded={open === template.id}
+                  aria-label={`${open === template.id ? 'Hide' : 'Show'} questions of ${template.title}`}
                   onClick={() => setOpen(open === template.id ? null : template.id)}
                 >
                   {open === template.id ? 'Hide questions' : 'Show questions'}
@@ -68,6 +69,7 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
                   <button
                     type="button"
                     className="btn btn-quiet text-pen!"
+                    aria-label={`Delete template ${template.title}`}
                     onClick={() => setToDelete(template)}
                   >
                     Delete
@@ -77,6 +79,7 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
                   type="button"
                   className="btn btn-secondary"
                   disabled={creating.isLoading}
+                  aria-label={`Use template ${template.title}`}
                   onClick={() => {
                     void create({ templateId: template.id })
                       .unwrap()

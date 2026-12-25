@@ -20,7 +20,7 @@ export function SignInPage() {
   if (me) return <Navigate to={safeNext(params.get('next'))} replace />;
 
   return (
-    <CenteredSheet title="Sign in" lead="Build quizzes, share a code, read the results.">
+    <CenteredSheet title="Sign in" lead="Sign in to manage your company’s quizzes.">
       <form
         className="mt-6 grid gap-5"
         noValidate

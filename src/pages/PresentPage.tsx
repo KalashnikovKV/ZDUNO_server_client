@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, useMeQuery, useQuizQuery, useResultsQuery } from '../api/api';
-import { bareUrl, plural } from '../lib/format';
+import { CloseQuizDialog } from '../components/CloseQuizDialog';
+import { bareUrl, duration, plural } from '../lib/format';
 import { useFullscreen } from '../lib/fullscreen';
 import { handedIn } from '../lib/ranking';
 import { Logo } from '../ui/Logo';
@@ -19,6 +21,7 @@ export function PresentPage() {
   });
   const live = (results?.quiz.status ?? quiz?.status) === 'published';
   const fullscreen = useFullscreen();
+  const [closing, setClosing] = useState(false);
 
   if (error) {
     return (
@@ -45,7 +48,12 @@ export function PresentPage() {
         <div className="flex flex-wrap gap-2">
           {fullscreen.supported ? (
             <button type="button" className="btn btn-secondary" onClick={fullscreen.toggle}>
-              {fullscreen.active ? 'Exit full screen' : 'Full screen'}
+              {fullscreen.active ? 'Exit full screen' : 'Enter full screen'}
+            </button>
+          ) : null}
+          {live ? (
+            <button type="button" className="btn btn-secondary" onClick={() => setClosing(true)}>
+              Close quiz
             </button>
           ) : null}
           <Link to={`/quizzes/${quiz.id}`} className="btn btn-quiet">
@@ -57,6 +65,9 @@ export function PresentPage() {
       <div className="grid flex-1 items-center gap-10 px-6 py-10 sm:px-12 lg:grid-cols-[1fr_auto] lg:gap-16">
         <div className="min-w-0">
           <h1 className="text-[clamp(2.25rem,4.5vw,4rem)]">{quiz.title}</h1>
+          <p className="mt-2 text-2xl text-graphite-soft">
+            {plural(quiz.questions.length, 'question')} · {duration(quiz.timeLimitSeconds)}
+          </p>
           {live && quiz.accessCode ? (
             <>
               <p className="label mt-8 text-xl!">Open {bareUrl(me.participantAppUrl)} and type the code</p>
@@ -74,6 +85,9 @@ export function PresentPage() {
                     {char}
                   </span>
                 ))}
+              </p>
+              <p className="mt-6 text-xl text-graphite-soft">
+                Everyone answers at their own pace: there is no start to wait for.
               </p>
             </>
           ) : (
@@ -110,7 +124,7 @@ export function PresentPage() {
               {top.map((row) => (
                 <li key={row.id} className="flex items-baseline gap-2 text-xl">
                   <span className="condensed tabular font-semibold text-form">{row.rank}</span>
-                  <span className="max-w-[14rem] truncate">{row.participantName}</span>
+                  <bdi className="max-w-[14rem] truncate">{row.participantName}</bdi>
                   <span className="condensed tabular font-semibold">
                     {row.score}
                     <span className="font-normal text-graphite-soft">/{row.maxScore}</span>
@@ -121,6 +135,13 @@ export function PresentPage() {
           </div>
         ) : null}
       </footer>
+
+      <CloseQuizDialog
+        quizId={quiz.id}
+        open={closing}
+        onCancel={() => setClosing(false)}
+        onDone={() => setClosing(false)}
+      />
     </main>
   );
 }

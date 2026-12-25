@@ -1,0 +1,44 @@
+/* Status stamp: rectangular, condensed, uppercase. No red: red belongs to grading. */
+.stamp {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1.5px solid var(--color-graphite);
+  border-radius: 2px;
+  font-family: inherit;
+  font-stretch: 75%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-graphite);
+}
+.stamp[data-status='draft'] {
+  border-style: dashed;
+  color: var(--color-graphite-soft);
+  border-color: var(--color-graphite-soft);
+}
+.stamp[data-status='published'] {
+  border-color: var(--color-form-strong);
+  color: var(--color-form-strong);
+  box-shadow: inset 0 0 0 1px var(--color-form-line);
+  transform: rotate(-2deg);
+}
+.stamp[data-thump] {
+  animation: stamp-thump 200ms ease-out;
+}
+@keyframes stamp-thump {
+  from {
+    scale: 1.25;
+    opacity: 0.4;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp[data-thump] {
+    animation: none;
+  }
+}

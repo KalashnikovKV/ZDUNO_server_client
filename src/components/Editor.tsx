@@ -628,7 +628,7 @@ export function Editor({
           </button>
           <button
             type="button"
-            className="btn btn-quiet justify-start text-pen!"
+            className="btn btn-quiet justify-start row-action"
             onClick={() => setDialog('delete')}
           >
             Delete draft

@@ -117,7 +117,7 @@ export function Overview({ quiz, justPublished = false }: { quiz: QuizDetail; ju
               Save as template
             </button>
             {me?.user.role === 'owner' ? (
-              <button type="button" className="btn btn-quiet text-pen!" onClick={() => setDialog('delete')}>
+              <button type="button" className="btn btn-quiet row-action" onClick={() => setDialog('delete')}>
                 Delete quiz
               </button>
             ) : null}

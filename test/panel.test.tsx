@@ -288,6 +288,7 @@ describe('editing a draft', () => {
       'href',
       '/quizzes',
     );
+    expect(screen.getByText('Company').nextSibling).toHaveTextContent('Acme');
 
     await userEvent.click(screen.getByRole('button', { name: 'One answer' }));
     const question = screen.getByRole('listitem', { name: 'Question 1' });
@@ -1978,8 +1979,9 @@ describe('a new organizer’s first steps', () => {
     });
     renderAt('/account');
     await screen.findByRole('radio', { name: 'Form green' });
+    // The colour proof prints in the form ink of its own data-theme (shell.css), green included.
     const swatch = document.querySelector('[data-theme="form"]');
-    expect(swatch).toHaveClass('bg-form');
+    expect(swatch).toHaveClass('proof');
     expect(swatch?.className).not.toMatch(/#2f7d55/i);
   });
 });

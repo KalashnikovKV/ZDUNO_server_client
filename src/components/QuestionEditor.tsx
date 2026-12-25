@@ -74,10 +74,10 @@ export function QuestionEditor({
             options={TYPES}
             onChange={(type: QuestionType) => onChange(changeType(question, type))}
           />
-          <div className="flex items-center gap-1">
+          <div className="row-tools">
             <button
               type="button"
-              className="btn btn-quiet min-h-9 px-2 text-base"
+              className="btn btn-quiet row-tool"
               disabled={number === 1}
               onClick={() => onMove(-1)}
               aria-label={`Move question ${number} up`}
@@ -87,7 +87,7 @@ export function QuestionEditor({
             </button>
             <button
               type="button"
-              className="btn btn-quiet min-h-9 px-2 text-base"
+              className="btn btn-quiet row-tool"
               disabled={number === total}
               onClick={() => onMove(1)}
               aria-label={`Move question ${number} down`}
@@ -97,7 +97,7 @@ export function QuestionEditor({
             </button>
             <button
               type="button"
-              className="btn btn-quiet min-h-9 px-2 text-base"
+              className="btn btn-quiet row-tool"
               disabled={total >= MAX_QUESTIONS}
               onClick={onDuplicate}
               aria-label={`Duplicate question ${number}`}
@@ -106,7 +106,7 @@ export function QuestionEditor({
             </button>
             <button
               type="button"
-              className="btn btn-quiet min-h-9 px-2 text-base text-pen!"
+              className="btn btn-quiet row-tool row-action"
               onClick={onRemove}
               aria-label={`Delete question ${number}`}
             >
@@ -171,7 +171,7 @@ export function QuestionEditor({
                   />
                   <button
                     type="button"
-                    className="btn btn-quiet min-h-9 px-2 text-base font-medium text-graphite-soft"
+                    className="btn btn-quiet row-tool"
                     disabled={question.answers.length === 1}
                     onClick={() => set({ answers: question.answers.filter((_, i) => i !== index) })}
                     aria-label={`Remove accepted answer ${index + 1}`}
@@ -230,7 +230,7 @@ export function QuestionEditor({
                   />
                   <button
                     type="button"
-                    className="btn btn-quiet min-h-9 px-2 text-base font-medium text-graphite-soft"
+                    className="btn btn-quiet row-tool"
                     disabled={question.options.length <= 2}
                     onClick={() => set({ options: question.options.filter((_, i) => i !== index) })}
                     aria-label={`Remove option ${LETTERS[index]}`}

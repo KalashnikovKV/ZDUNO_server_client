@@ -8,7 +8,8 @@ import { PasswordInput } from '../ui/PasswordInput';
 
 export function SignUpPage() {
   const navigate = useNavigate();
-  const { data: me } = useMeQuery();
+  // A profile left from a session that ended (401) does not count as signed in.
+  const { data: me, error: meError } = useMeQuery();
   const { data: options, isLoading: loadingOptions } = useOptionsQuery();
   const [signUp, { isLoading, error }] = useSignUpMutation();
   const [form, setForm] = useState({ companyName: '', name: '', email: '', password: '' });
@@ -18,7 +19,7 @@ export function SignUpPage() {
   const set = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) =>
     setForm((current) => ({ ...current, [key]: event.target.value }));
 
-  if (me) return <Navigate to="/quizzes" replace />;
+  if (me && !meError) return <Navigate to="/quizzes" replace />;
   if (!loadingOptions && options && !options.allowSignup) {
     return (
       <TitlePage

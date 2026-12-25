@@ -55,3 +55,10 @@ export function clip(text: string, max = 40): string {
   const flat = text.replace(/\s+/g, ' ');
   return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
 }
+
+/** A number of days in plain words: 365 → "1 year", 90 → "about 3 months", 1000 → "about 2.5 years". */
+export function daysInWords(days: number): string {
+  if (days >= 365 && days % 365 === 0) return plural(days / 365, 'year');
+  if (days < 730) return `about ${plural(Math.max(1, Math.round(days / 30.44)), 'month')}`;
+  return `about ${Math.round((days / 365) * 2) / 2} years`;
+}

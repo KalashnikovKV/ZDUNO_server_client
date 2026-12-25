@@ -48,7 +48,9 @@ export function PresentPage() {
   const finished = results?.summary.finished ?? 0;
 
   return (
-    <main className="poster grid h-dvh grid-rows-[auto_1fr_auto] bg-sheet print:h-auto">
+    // At least the window's height, not exactly it: on a phone or in a small window the poster
+    // scrolls instead of the code sliding under the header.
+    <main className="poster grid min-h-dvh grid-rows-[auto_1fr_auto] bg-sheet print:min-h-0">
       <header className="poster-head flex flex-wrap items-center justify-between gap-4 border-b-2 border-graphite px-6 py-3 sm:px-12">
         <div className="flex min-w-0 items-baseline gap-4">
           <Logo className="text-[2.25rem]" />
@@ -76,7 +78,7 @@ export function PresentPage() {
         </div>
       </header>
 
-      <div className="poster-body grid min-h-0 content-center items-center gap-6 px-6 py-6 sm:px-12 lg:grid-cols-[1fr_auto] lg:gap-16">
+      <div className="poster-body grid min-h-0 content-center items-center gap-6 px-6 py-[clamp(1.5rem,4.5dvh,3rem)] sm:px-12 lg:grid-cols-[1fr_auto] lg:gap-16">
         <div className="min-w-0">
           <h1 className="text-[clamp(2rem,min(4vw,6.5dvh),3.75rem)]">{quiz.title}</h1>
           <p className="present-meta mt-1 text-graphite-soft">
@@ -126,7 +128,7 @@ export function PresentPage() {
         ) : null}
       </div>
 
-      <footer className="no-print grid gap-6 border-t-2 border-graphite px-6 py-4 sm:px-12 md:grid-cols-[auto_1fr] md:items-end md:gap-12">
+      <footer className="no-print grid gap-6 border-t-2 border-graphite px-6 py-[clamp(0.5rem,1.5dvh,1rem)] sm:px-12 md:grid-cols-[auto_1fr] md:items-end md:gap-12">
         <p className="flex items-center gap-6 pb-3" role="status" aria-live="polite">
           <span className="sheet-stack" data-stack={Math.min(finished, 3)}>
             {finished}

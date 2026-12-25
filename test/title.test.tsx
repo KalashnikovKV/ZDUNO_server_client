@@ -10,7 +10,7 @@ import { json, mockApi } from './api-mock';
 
 const ME: Profile = {
   user: { id: 'u1', email: 'olga@acme.test', name: 'Olga', role: 'owner', mustChangePassword: false },
-  company: { id: 'c1', name: 'Acme', theme: 'form' },
+  company: { id: 'c1', name: 'Acme', theme: 'form', retentionDays: 365 },
   participantAppUrl: 'http://quiz.test',
 };
 const QUIZ_ID = '33333333-3333-4333-8333-333333333333';
@@ -60,7 +60,8 @@ describe('useDocumentTitle', () => {
 describe('tab titles', () => {
   it('names the sign-in screen', async () => {
     mockApi({
-      'GET /api/auth/me': () => json(401, { error: { code: 'unauthorized', message: 'Sign in.' } }),
+      'GET /api/auth/me': () =>
+        json(401, { error: { code: 'unauthorized', message: 'Sign in to continue.' } }),
       'GET /api/auth/options': () => json(200, { allowSignup: true }),
     });
     renderAt('/sign-in');
@@ -79,7 +80,7 @@ describe('tab titles', () => {
       'GET /api/auth/me': () => json(200, ME),
       [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, QUIZ),
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () =>
-        json(404, { error: { code: 'not_found', message: 'x' } }),
+        json(404, { error: { code: 'not_found', message: 'Quiz not found.' } }),
     });
     renderAt(`/quizzes/${QUIZ_ID}/present`);
     await waitFor(() => expect(document.title).toBe('Code ABC123 · Fire safety drill · ZDUNO'));

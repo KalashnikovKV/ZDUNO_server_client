@@ -73,7 +73,7 @@ export function AttemptPage() {
       >
         {[
           ['Score', `${attempt.score} of ${attempt.maxScore}`],
-          ['Right', `${attempt.correctCount} of ${data.questions.length}`],
+          ['Correct', `${attempt.correctCount} of ${data.questions.length}`],
           ['Place', String(attempt.rank)],
           ...(attempt.passed === null ? [] : [['Result', attempt.passed ? 'Passed' : 'Not passed']]),
         ].map(([label, value]) => (

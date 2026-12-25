@@ -10,7 +10,7 @@ import {
   toggleCorrect,
   type DraftQuestion,
 } from '../src/lib/editor';
-import { bareUrl, duration, when } from '../src/lib/format';
+import { bareUrl, daysInWords, duration, when } from '../src/lib/format';
 import { safeNext } from '../src/lib/navigation';
 import { problemOf } from '../src/lib/formCheck';
 import { handedIn } from '../src/lib/ranking';
@@ -115,6 +115,15 @@ describe('formatting and navigation', () => {
     expect(bareUrl('https://quiz.example.com/q/AB3X9K')).toBe('quiz.example.com/q/AB3X9K');
   });
 
+  it('puts a retention period in years or months', () => {
+    expect(daysInWords(365)).toBe('1 year');
+    expect(daysInWords(3650)).toBe('10 years');
+    expect(daysInWords(30)).toBe('about 1 month');
+    expect(daysInWords(90)).toBe('about 3 months');
+    expect(daysInWords(400)).toBe('about 13 months');
+    expect(daysInWords(1000)).toBe('about 2.5 years');
+  });
+
   it('follows only internal paths after sign-in', () => {
     expect(safeNext('/quizzes/1')).toBe('/quizzes/1');
     expect(safeNext('//evil.test')).toBe('/quizzes');
@@ -138,6 +147,9 @@ describe('form checks in the app’s own words', () => {
     required?: boolean;
     minLength?: number;
     disabled?: boolean;
+    min?: string;
+    max?: string;
+    step?: string;
   }
   const input = (attrs: Attrs): HTMLInputElement => Object.assign(document.createElement('input'), attrs);
 
@@ -150,6 +162,21 @@ describe('form checks in the app’s own words', () => {
     expect(problemOf(input({ minLength: 10, value: 'short' }))).toBe('Use at least 10 characters.');
     expect(problemOf(input({ minLength: 10, value: '' }))).toBeNull();
     expect(problemOf(input({ required: true, disabled: true, value: '' }))).toBeNull();
+  });
+
+  it('names a number out of range or not whole, with the range written on the field', () => {
+    const days = (value: string) => input({ type: 'number', min: '30', max: '3650', required: true, value });
+    expect(problemOf(days('29'))).toBe('Enter a whole number from 30 to 3650.');
+    expect(problemOf(days('3651'))).toBe('Enter a whole number from 30 to 3650.');
+    expect(problemOf(days('45.5'))).toBe('Enter a whole number from 30 to 3650.');
+    expect(problemOf(days('30'))).toBeNull();
+    expect(problemOf(days(''))).toBe('Fill this in.');
+    expect(problemOf(input({ type: 'number', min: '1', value: '0' }))).toBe(
+      'Enter a whole number of at least 1.',
+    );
+    expect(problemOf(input({ type: 'number', step: 'any', max: '1', value: '1.5' }))).toBe(
+      'Enter a number of at most 1.',
+    );
   });
 });
 

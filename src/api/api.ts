@@ -5,6 +5,7 @@ import {
   type BaseQueryFn,
   type FetchArgs,
   type FetchBaseQueryError,
+  type FetchBaseQueryMeta,
 } from '@reduxjs/toolkit/query/react';
 
 export type Role = 'owner' | 'editor';
@@ -17,7 +18,12 @@ export interface Company {
   id: string;
   name: string;
   theme: Theme;
+  /** Days the answer sheets of a closed quiz are kept before the server deletes them (30–3650). */
+  retentionDays: number;
 }
+
+/** The range PATCH /api/company accepts for retentionDays (MIN/MAX_RETENTION_DAYS in the API). */
+export const RETENTION_DAYS = { min: 30, max: 3650 } as const;
 
 export interface Profile {
   user: { id: string; email: string; name: string; role: Role; mustChangePassword: boolean };
@@ -190,15 +196,19 @@ const rawBaseQuery = fetchBaseQuery({
  * When a session expires or a temporary password must be replaced, any request may answer
  * 401/403. Re-reading the profile lets the route guard send the person to the right page.
  */
-const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
-  args,
-  apiContext,
-  extra,
-) => {
+const baseQuery: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError,
+  object,
+  FetchBaseQueryMeta
+> = async (args, apiContext, extra) => {
   const result = await rawBaseQuery(args, apiContext, extra);
   const status = result.error?.status;
   const code = (result.error?.data as ApiErrorBody | undefined)?.error?.code;
-  const own = ['me', 'signIn', 'signUp', 'options', 'changePassword'].includes(apiContext.endpoint);
+  // Their 401 is an answer to show in the form (a wrong password), not an ended session. A 401
+  // from changePassword is one: the session behind a temporary password ends after 7 days.
+  const own = ['me', 'signIn', 'signUp', 'options'].includes(apiContext.endpoint);
   if (!own && (status === 401 || code === 'password_change_required')) {
     apiContext.dispatch(api.util.invalidateTags(['Me']));
   }
@@ -206,6 +216,20 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
 };
 
 const ifMatch = (version?: string): Record<string, string> => (version ? { 'If-Match': `"${version}"` } : {});
+
+/**
+ * What a save or publish of the draft makes stale. RTK Query invalidates on a refused request too;
+ * reloading the quiz then would swap the editor for the published quiz (409 quiz_locked) or the
+ * "not found" page, taking the editor's message and the unsaved changes with them. So a refusal
+ * refreshes only the list: the editor says what happened and reloads the quiz when asked.
+ */
+const draftSaved = (result: QuizDetail | undefined, _error: unknown, { id }: { id: string }) =>
+  result
+    ? [
+        { type: 'Quiz' as const, id },
+        { type: 'Quiz' as const, id: 'LIST' },
+      ]
+    : [{ type: 'Quiz' as const, id: 'LIST' }];
 
 export const api = createApi({
   reducerPath: 'api',
@@ -268,8 +292,8 @@ export const api = createApi({
     }),
 
     // Company and team
-    // Owner only, the server checks it. Either field may come alone.
-    updateCompany: build.mutation<Company, { name?: string; theme?: Theme }>({
+    // Owner only, the server checks it (403 for someone demoted meanwhile). Any field may come alone.
+    updateCompany: build.mutation<Company, { name?: string; theme?: Theme; retentionDays?: number }>({
       query: (body) => ({ url: 'company', method: 'PATCH', body }),
       invalidatesTags: ['Me'],
     }),
@@ -332,10 +356,7 @@ export const api = createApi({
         body,
         headers: ifMatch(baseVersion),
       }),
-      invalidatesTags: (_result, _error, { id }) => [
-        { type: 'Quiz', id },
-        { type: 'Quiz', id: 'LIST' },
-      ],
+      invalidatesTags: draftSaved,
     }),
     saveQuestions: build.mutation<
       QuizDetail,
@@ -347,10 +368,7 @@ export const api = createApi({
         body: questions.map(toQuestionInput),
         headers: ifMatch(baseVersion),
       }),
-      invalidatesTags: (_result, _error, { id }) => [
-        { type: 'Quiz', id },
-        { type: 'Quiz', id: 'LIST' },
-      ],
+      invalidatesTags: draftSaved,
     }),
     deleteQuiz: build.mutation<void, string>({
       query: (id) => ({ url: `quizzes/${id}`, method: 'DELETE' }),
@@ -363,10 +381,7 @@ export const api = createApi({
         method: 'POST',
         headers: ifMatch(baseVersion),
       }),
-      invalidatesTags: (_result, _error, { id }) => [
-        { type: 'Quiz', id },
-        { type: 'Quiz', id: 'LIST' },
-      ],
+      invalidatesTags: draftSaved,
     }),
     closeQuiz: build.mutation<QuizDetail, string>({
       query: (id) => ({ url: `quizzes/${id}/close`, method: 'POST' }),
@@ -399,6 +414,25 @@ export const api = createApi({
     results: build.query<QuizResults, string>({
       query: (id) => `quizzes/${id}/results`,
       providesTags: (_result, _error, id) => [{ type: 'Results', id }],
+    }),
+    // A mutation, not a link: the server allows 10 a minute per person, and a refused download
+    // must say so in the panel instead of failing in the browser's download list. The text stays
+    // in the store only until the caller has saved it and called reset().
+    downloadResults: build.mutation<{ csv: string; filename: string }, string>({
+      query: (id) => ({
+        url: `quizzes/${encodeURIComponent(id)}/results.csv`,
+        // Errors come as JSON; the CSV is decoded with its byte order mark, which Excel needs.
+        responseHandler: async (response) =>
+          response.headers.get('content-type')?.includes('application/json')
+            ? response.json()
+            : new TextDecoder('utf-8', { ignoreBOM: true }).decode(await response.arrayBuffer()),
+      }),
+      transformResponse: (csv: string, meta) => ({
+        csv,
+        filename:
+          /filename="([^"]+)"/.exec(meta?.response?.headers.get('content-disposition') ?? '')?.[1] ??
+          'zduno-results.csv',
+      }),
     }),
     attemptSheet: build.query<AttemptSheet, { quizId: string; attemptId: string }>({
       // Encoded: the id comes from the address bar and must not walk to another path.
@@ -448,6 +482,7 @@ export const {
   useDuplicateQuizMutation,
   useSaveAsTemplateMutation,
   useResultsQuery,
+  useDownloadResultsMutation,
   useAttemptSheetQuery,
   useRemoveAttemptMutation,
   useTemplatesQuery,
@@ -468,6 +503,13 @@ export const errorStatus = (error: AnyError) =>
   error && 'status' in error && typeof error.status === 'number' ? error.status : undefined;
 
 export const errorCode = (error: AnyError) => body(error)?.code;
+
+/**
+ * An owner action refused because the caller is no longer an owner: another owner changed their
+ * role after the page opened (the API re-reads the role on every request).
+ */
+export const notOwnerAnyMore = (error: AnyError) =>
+  errorStatus(error) === 403 && errorCode(error) === 'forbidden';
 
 /** Field-level problems from a 400 response: "1.options" → "Mark exactly one correct option". */
 export const errorDetails = (error: AnyError) => body(error)?.details ?? [];

@@ -101,6 +101,8 @@ export function eventInWords(event: AuditEvent, meId?: string): EventInWords {
       return done(`closed ${quiz}.`);
     case 'quiz.delete':
       return done(`deleted ${quiz} with its results.`);
+    case 'template.delete':
+      return done(label ? `deleted the template “${label}”.` : 'deleted a template.');
     case 'sheet.remove': {
       // The quiz is named in the details: the sheet itself is gone.
       const from =

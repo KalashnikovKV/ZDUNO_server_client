@@ -15,7 +15,7 @@ export type QuizStatus = 'draft' | 'published' | 'closed';
 export type QuestionType = 'single' | 'multiple' | 'text';
 /**
  * When participants see their marks. With instant marks and unlimited sheets the answers can be
- * learned by starting again, so a quiz with a pass mark normally shows the score only at hand-in.
+ * learned by starting again, so a quiz with a pass mark normally shows them after it closes.
  */
 export type Feedback = 'instant' | 'on_hand_in' | 'after_close';
 
@@ -89,6 +89,8 @@ export interface QuizDetail {
   updatedAt: string;
   publishedAt: string | null;
   closedAt: string | null;
+  /** When the server closes a live quiz by itself; null for a draft or a closed quiz. */
+  closesAt: string | null;
   attemptCount: number;
   maxScore: number;
   questions: EditorQuestion[];
@@ -163,6 +165,8 @@ export interface QuizResults {
     participants: number;
     finished: number;
     inProgress: number;
+    /** Sheets participants deleted themselves; they count nowhere else. */
+    erased: number;
     averagePercent: number | null;
     bestScore: number | null;
     /** Handed-in sheets at or above the pass mark; null without one. */
@@ -219,6 +223,7 @@ export type AuditAction =
   | 'quiz.publish'
   | 'quiz.close'
   | 'quiz.delete'
+  | 'template.delete'
   | 'sheet.remove'
   | 'results.csv'
   | 'sessions.sign_out_others';

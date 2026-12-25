@@ -451,6 +451,11 @@ describe('editing a draft', () => {
     expect(problems).toHaveTextContent('Write the question.');
     expect(problems).toHaveFocus();
     expect(screen.getByText(/Finish 1 question first/)).toBeInTheDocument();
+    // The office box beside the editor counts the unfinished question in red pen.
+    const office = within(screen.getByRole('table', { name: 'For office use' })).getAllByRole('cell');
+    expect(office.map((td) => td.textContent)).toEqual(['1', '1', '1']);
+    expect(office[0]).toHaveAttribute('data-main');
+    expect(office[2]).toHaveAttribute('data-flag');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(calls.some((c) => c.method !== 'GET')).toBe(false);
 
@@ -855,6 +860,20 @@ describe('a live quiz', () => {
     expect(within(nameCell(rows[1]!)).getByText('Answering')).toHaveClass('sm:hidden');
     expect(within(rows[1]!).getByRole('img', { name: '0 right, 1 wrong, 1 blank' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '50% right of 2 answers' })).toBeInTheDocument();
+    // The timing mark in the first cell is filled once a sheet is handed in, tinted while answering.
+    const mark = (row: HTMLElement) => within(row).getAllByRole('cell')[0]!.querySelector('.timing-mark');
+    expect(mark(rows[0]!)).toHaveAttribute('data-filled');
+    expect(mark(rows[1]!)).not.toHaveAttribute('data-filled');
+    // The totals sit in a "For office use" box: each figure under its printed label, the average first.
+    const office = screen.getByRole('table', { name: 'For office use' });
+    expect(
+      within(office)
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).toEqual(['Average', 'Joined', 'Handed in', 'Best score']);
+    const figures = within(office).getAllByRole('cell');
+    expect(figures.map((td) => td.textContent)).toEqual(['100%', '2', '1', '2 of 2']);
+    expect(figures[0]).toHaveAttribute('data-main');
     expect(screen.getByRole('link', { name: 'Download CSV' })).toHaveAttribute(
       'href',
       `/api/quizzes/${QUIZ_ID}/results.csv`,
@@ -1203,6 +1222,32 @@ describe('removing a sheet from the results', () => {
     renderAt(`/quizzes/${QUIZ_ID}`);
     expect(await screen.findByRole('table', { name: /ranked/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /sheet$/ })).not.toBeInTheDocument();
+  });
+
+  it('shows blank rows to the eye and a calm line to everyone when nobody has joined', async () => {
+    const results = liveResults();
+    results.attempts = [];
+    results.summary = {
+      participants: 0,
+      finished: 0,
+      inProgress: 0,
+      averagePercent: null,
+      bestScore: null,
+      passed: null,
+    };
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    const line = await screen.findByText(/No sheets yet\. Share the code/);
+    expect(screen.queryByRole('table', { name: /ranked/ })).not.toBeInTheDocument();
+    const ghosts = line.parentElement!.querySelector('.ghost-rows');
+    expect(ghosts).toHaveAttribute('aria-hidden', 'true');
+    expect(ghosts!.children).toHaveLength(3);
+    const office = within(screen.getByRole('table', { name: 'For office use' })).getAllByRole('cell');
+    expect(office.map((td) => td.textContent)).toEqual(['—', '0', '0', '—']);
   });
 });
 

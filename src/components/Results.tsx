@@ -10,6 +10,8 @@ import {
 import { duration, endedInWords } from '../lib/format';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { AnswerTally } from './AnswerTally';
+import { OfficeBox } from '../ui/OfficeBox';
+import { CellScale } from '../ui/CellScale';
 import { PenMark } from '../ui/PenMark';
 
 /** Live results: summary, ranked sheets with per-question marks, and how each question went. */
@@ -57,37 +59,48 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
           </p>
         ) : null}
 
-        <dl
-          className={`grid grid-cols-2 gap-px border-b border-form-line bg-form-line ${
-            summary.passed === null ? 'sm:grid-cols-4' : 'sm:grid-cols-5'
-          }`}
-        >
-          {[
-            ['Joined', String(summary.participants)],
-            ['Handed in', String(summary.finished)],
-            ['Average', summary.averagePercent === null ? '—' : `${summary.averagePercent}%`],
-            [
-              'Best score',
-              summary.bestScore === null ? '—' : `${summary.bestScore} of ${data.quiz.maxScore}`,
-            ],
-            ...(summary.passed === null
-              ? []
-              : [[`Passed (${data.quiz.passPercent ?? 0}%)`, `${summary.passed} of ${summary.finished}`]]),
-          ].map(([label, value]) => (
-            <div key={label} className="bg-sheet px-5 py-3 sm:px-8">
-              <dt className="label">{label}</dt>
-              <dd className="condensed tabular text-[1.75rem] font-semibold leading-tight">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="overflow-x-auto border-b border-form-line px-5 py-4 sm:px-8">
+          <OfficeBox
+            figures={[
+              {
+                label: 'Average',
+                value: summary.averagePercent === null ? '—' : `${summary.averagePercent}%`,
+                main: true,
+              },
+              { label: 'Joined', value: String(summary.participants) },
+              { label: 'Handed in', value: String(summary.finished) },
+              {
+                label: 'Best score',
+                value: summary.bestScore === null ? '—' : `${summary.bestScore} of ${data.quiz.maxScore}`,
+              },
+              ...(summary.passed === null
+                ? []
+                : [
+                    {
+                      label: `Passed (${data.quiz.passPercent ?? 0}%)`,
+                      value: `${summary.passed} of ${summary.finished}`,
+                    },
+                  ]),
+            ]}
+          />
+        </div>
 
         {data.attempts.length === 0 ? (
-          <div className="px-5 py-10 sm:px-8">
-            <h3 className="text-xl">No sheets yet</h3>
-            <p className="text-graphite-soft">
+          <div>
+            {/* Blank rows of the ranking still to be filled in: a picture of what comes, not content. */}
+            <div className="ghost-rows" aria-hidden="true">
+              {[0, 1, 2].map((index) => (
+                <div key={index}>
+                  <span className="timing-mark" />
+                  <span className="ghost-line" />
+                  <span className="ghost-box" />
+                </div>
+              ))}
+            </div>
+            <p className="px-5 py-5 text-graphite-soft sm:px-8">
               {live
-                ? 'Share the code or open the presenter screen; sheets appear here as people join.'
-                : 'Nobody took this quiz.'}
+                ? 'No sheets yet. Share the code or open the presenter screen; sheets appear here as people join.'
+                : 'No sheets: nobody took this quiz.'}
             </p>
           </div>
         ) : (
@@ -96,7 +109,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
               <caption className="sr-only">Participants ranked by score, then by time</caption>
               <thead>
                 <tr className="table-head border-b border-form-line">
-                  <th scope="col" className="w-12 pl-5! text-right sm:pl-8!">
+                  <th scope="col" className="w-16 pl-3! text-right sm:pl-5!">
                     Place
                   </th>
                   <th scope="col">Name</th>
@@ -122,8 +135,17 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
               <tbody className="band-rows">
                 {data.attempts.map((row) => (
                   <tr key={row.id} className="border-b border-form-line/60 [&>td]:px-3 [&>td]:py-2.5">
-                    <td className="condensed tabular pl-5! text-right text-lg font-semibold sm:pl-8!">
-                      {row.rank}
+                    <td className="pl-3! sm:pl-5!">
+                      {/* Timing mark: tinted while answering, graphite once handed in. The same status is
+                          spelled out in the row, so the mark is for the eye. */}
+                      <span className="flex items-center justify-between gap-2">
+                        <span
+                          className="timing-mark"
+                          data-filled={row.inProgress ? undefined : ''}
+                          aria-hidden="true"
+                        />
+                        <span className="condensed tabular text-lg font-semibold">{row.rank}</span>
+                      </span>
                     </td>
                     <td className="font-medium break-words sm:max-w-[16rem] sm:truncate">
                       <Link
@@ -196,8 +218,8 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
               Question by question
             </h2>
             <p className="text-graphite-soft">
-              Share of right answers among those who answered. Low bars show what to explain again; open a
-              question to see what people chose.
+              Share of right answers among those who answered. Few filled cells show what to explain again;
+              open a question to see what people chose.
             </p>
           </header>
           <ol className="grid gap-4 px-5 py-6 sm:px-8">
@@ -209,17 +231,14 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
                 <span className="condensed tabular text-lg font-semibold text-form">{question.position}</span>
                 <p className="min-w-0 leading-snug">{question.prompt}</p>
                 <div className="col-start-2 mt-1.5 sm:col-start-3 sm:mt-0">
-                  <div
-                    className="h-3 overflow-hidden rounded-[2px] bg-form-tint"
-                    role="img"
-                    aria-label={
+                  <CellScale
+                    percent={question.correctPercent}
+                    label={
                       question.correctPercent === null
                         ? 'No answers yet'
                         : `${question.correctPercent}% right of ${question.answered} answers`
                     }
-                  >
-                    <div className="h-full bg-form" style={{ width: `${question.correctPercent ?? 0}%` }} />
-                  </div>
+                  />
                   <p className="mt-0.5 text-sm text-graphite-soft" aria-hidden="true">
                     {question.correctPercent === null
                       ? 'No answers yet'

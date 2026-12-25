@@ -37,10 +37,11 @@ export function PresentPage() {
 
   const link = `${me.participantAppUrl}/q/${quiz.accessCode ?? ''}`;
   const top = handedIn(results?.attempts ?? []).slice(0, 5);
+  const finished = results?.summary.finished ?? 0;
 
   return (
-    <main className="flex min-h-dvh flex-col bg-sheet">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-graphite px-6 py-4 sm:px-12">
+    <main className="grid h-dvh grid-rows-[auto_1fr_auto] bg-sheet">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-graphite px-6 py-3 sm:px-12">
         <div className="flex min-w-0 items-baseline gap-4">
           <Logo className="text-[2.25rem]" />
           <span className="condensed truncate text-xl text-graphite-soft">{me.company.name}</span>
@@ -62,31 +63,31 @@ export function PresentPage() {
         </div>
       </header>
 
-      <div className="grid flex-1 items-center gap-10 px-6 py-10 sm:px-12 lg:grid-cols-[1fr_auto] lg:gap-16">
+      <div className="grid min-h-0 content-center items-center gap-6 px-6 py-6 sm:px-12 lg:grid-cols-[1fr_auto] lg:gap-16">
         <div className="min-w-0">
-          <h1 className="text-[clamp(2.25rem,4.5vw,4rem)]">{quiz.title}</h1>
-          <p className="mt-2 text-2xl text-graphite-soft">
+          <h1 className="text-[clamp(2rem,min(4vw,6.5dvh),3.75rem)]">{quiz.title}</h1>
+          <p className="present-meta mt-1 text-graphite-soft">
             {plural(quiz.questions.length, 'question')} · {duration(quiz.timeLimitSeconds)}
           </p>
           {live && quiz.accessCode ? (
             <>
-              <p className="label mt-8 text-xl!">Open {bareUrl(me.participantAppUrl)} and type the code</p>
+              <p className="mt-[clamp(1rem,2.5dvh,2rem)]">
+                <span className="label present-field-label">Open on a phone</span>
+                <span className="present-url">{bareUrl(me.participantAppUrl)}</span>
+              </p>
+              <p className="label present-field-label mt-[clamp(0.75rem,2dvh,1.5rem)]">and type the code</p>
               <p
-                className="mt-3 flex gap-[clamp(0.4rem,1vw,1rem)]"
+                className="present-code mt-2 flex gap-[clamp(0.4rem,1vw,1rem)]"
                 role="img"
                 aria-label={`Code ${quiz.accessCode.split('').join(' ')}`}
               >
                 {quiz.accessCode.split('').map((char, index) => (
-                  <span
-                    key={index}
-                    aria-hidden="true"
-                    className="char-box h-[clamp(4.5rem,11vw,9rem)]! w-[clamp(3.6rem,8.5vw,7rem)]! border-2! text-[clamp(3rem,7.5vw,6.25rem)]!"
-                  >
+                  <span key={index} aria-hidden="true" className="char-box">
                     {char}
                   </span>
                 ))}
               </p>
-              <p className="mt-6 text-xl text-graphite-soft">
+              <p className="present-meta mt-[clamp(0.75rem,2dvh,1.5rem)] text-graphite-soft">
                 Everyone answers at their own pace: there is no start to wait for.
               </p>
             </>
@@ -99,7 +100,7 @@ export function PresentPage() {
             <QrCode
               value={link}
               label={`QR code for ${bareUrl(link)}`}
-              className="h-[clamp(12rem,24vw,22rem)] w-[clamp(12rem,24vw,22rem)] rounded-[4px] border border-form-line"
+              className="present-qr rounded-[4px] border border-form-line"
             />
             <figcaption className="mt-2 text-center text-lg text-graphite-soft">
               or scan with a phone camera
@@ -108,31 +109,47 @@ export function PresentPage() {
         ) : null}
       </div>
 
-      <footer className="grid gap-6 border-t-2 border-graphite px-6 py-6 sm:px-12 md:grid-cols-[auto_1fr] md:items-start">
-        <p className="condensed text-[1.75rem] font-semibold leading-tight" role="status" aria-live="polite">
-          {results ? plural(results.summary.participants, 'person', 'people') : '0 people'} joined
-          <span className="block text-xl font-normal text-graphite-soft">
-            {results?.summary.finished ?? 0} handed in
+      <footer className="grid gap-6 border-t-2 border-graphite px-6 py-4 sm:px-12 md:grid-cols-[auto_1fr] md:items-end md:gap-12">
+        <p className="flex items-center gap-6 pb-3" role="status" aria-live="polite">
+          <span className="sheet-stack" data-stack={Math.min(finished, 3)}>
+            {finished}
+          </span>{' '}
+          <span className="condensed text-[1.75rem] font-semibold leading-tight">
+            handed in
+            <span className="block text-xl font-normal text-graphite-soft">
+              {results ? plural(results.summary.participants, 'person', 'people') : '0 people'} joined
+            </span>
           </span>
         </p>
         {top.length ? (
-          <div>
-            <p id="top-title" className="label md:text-right">
-              Top scores
-            </p>
-            <ol className="mt-1 flex flex-wrap gap-x-8 gap-y-2 md:justify-end" aria-labelledby="top-title">
+          <table className="ledger md:justify-self-end">
+            <caption className="label">Top scores</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="no">
+                  No.
+                </th>
+                <th scope="col">Name</th>
+                <th scope="col" className="score">
+                  Score
+                </th>
+              </tr>
+            </thead>
+            <tbody>
               {top.map((row) => (
-                <li key={row.id} className="flex items-baseline gap-2 text-xl">
-                  <span className="condensed tabular font-semibold text-form">{row.rank}</span>
-                  <bdi className="max-w-[14rem] truncate">{row.participantName}</bdi>
-                  <span className="condensed tabular font-semibold">
-                    {row.score}
-                    <span className="font-normal text-graphite-soft">/{row.maxScore}</span>
-                  </span>
-                </li>
+                <tr key={row.id}>
+                  <td className="no">{row.rank}</td>
+                  <td className="name">
+                    <bdi>{row.participantName}</bdi>
+                  </td>
+                  <td className="score">
+                    <span className="pen">{row.score}</span>
+                    <span className="of">/{row.maxScore}</span>
+                  </td>
+                </tr>
               ))}
-            </ol>
-          </div>
+            </tbody>
+          </table>
         ) : null}
       </footer>
 

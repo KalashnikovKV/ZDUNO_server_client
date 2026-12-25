@@ -1,0 +1,113 @@
+/* Print: the results sheet (A4 landscape) and the wall poster (A4 portrait). Screen shows neither print-only block. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  .no-print,
+  .skip-link {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+
+  /* Results sheet: only the table, full width, a title on top. */
+  :has(> .results-print) > :not(.results-print) {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .results-print .sheet {
+    border: 0;
+    box-shadow: none;
+  }
+  .print-title {
+    padding: 0 0 4mm;
+    border-bottom: 2px solid #000;
+  }
+  .print-title-name {
+    font-size: 20pt;
+    font-weight: 700;
+  }
+  .results-print .overflow-x-auto {
+    overflow: visible;
+  }
+  .results-print table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .results-print tr {
+    break-inside: avoid;
+  }
+  .results-print tbody td {
+    padding-block: 1mm !important;
+  }
+  .results-print thead {
+    display: table-header-group;
+  }
+  .results-print td,
+  .results-print th {
+    max-width: none !important;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  /* Poster: QR and code as large as the page allows, nothing else. */
+  .poster {
+    min-height: 0;
+    background: #fff;
+  }
+  .poster-head {
+    border-bottom: 2px solid #000;
+  }
+  .poster-body {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 10mm;
+    padding: 8mm 0;
+  }
+  .poster h1 {
+    font-size: 34pt;
+  }
+  .poster figure {
+    justify-self: center;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .poster figcaption {
+    display: none;
+  }
+  .poster .poster-line {
+    font-size: 16pt !important;
+    color: #000;
+  }
+  .poster [role='img'] {
+    justify-content: space-between;
+  }
+
+  .results-print {
+    page: results;
+  }
+  .poster {
+    page: poster;
+  }
+}
+
+@page results {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@page poster {
+  size: A4 portrait;
+  margin: 10mm;
+}

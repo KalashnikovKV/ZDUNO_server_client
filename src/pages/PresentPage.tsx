@@ -40,13 +40,18 @@ export function PresentPage() {
   const finished = results?.summary.finished ?? 0;
 
   return (
-    <main className="grid h-dvh grid-rows-[auto_1fr_auto] bg-sheet">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-graphite px-6 py-3 sm:px-12">
+    <main className="poster grid h-dvh grid-rows-[auto_1fr_auto] bg-sheet print:h-auto">
+      <header className="poster-head flex flex-wrap items-center justify-between gap-4 border-b-2 border-graphite px-6 py-3 sm:px-12">
         <div className="flex min-w-0 items-baseline gap-4">
           <Logo className="text-[2.25rem]" />
           <span className="condensed truncate text-xl text-graphite-soft">{me.company.name}</span>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="no-print flex flex-wrap gap-2">
+          {live ? (
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+              Print poster
+            </button>
+          ) : null}
           {fullscreen.supported ? (
             <button type="button" className="btn btn-secondary" onClick={fullscreen.toggle}>
               {fullscreen.active ? 'Exit full screen' : 'Enter full screen'}
@@ -63,7 +68,7 @@ export function PresentPage() {
         </div>
       </header>
 
-      <div className="grid min-h-0 content-center items-center gap-6 px-6 py-6 sm:px-12 lg:grid-cols-[1fr_auto] lg:gap-16">
+      <div className="poster-body grid min-h-0 content-center items-center gap-6 px-6 py-6 sm:px-12 lg:grid-cols-[1fr_auto] lg:gap-16">
         <div className="min-w-0">
           <h1 className="text-[clamp(2rem,min(4vw,6.5dvh),3.75rem)]">{quiz.title}</h1>
           <p className="present-meta mt-1 text-graphite-soft">
@@ -71,7 +76,7 @@ export function PresentPage() {
           </p>
           {live && quiz.accessCode ? (
             <>
-              <p className="mt-[clamp(1rem,2.5dvh,2rem)]">
+              <p className="poster-line mt-[clamp(1rem,2.5dvh,2rem)]">
                 <span className="label present-field-label">Open on a phone</span>
                 <span className="present-url">{bareUrl(me.participantAppUrl)}</span>
               </p>
@@ -82,7 +87,11 @@ export function PresentPage() {
                 aria-label={`Code ${quiz.accessCode.split('').join(' ')}`}
               >
                 {quiz.accessCode.split('').map((char, index) => (
-                  <span key={index} aria-hidden="true" className="char-box">
+                  <span
+                    key={index}
+                    aria-hidden="true"
+                    className="char-box print:h-[40mm]! print:w-[29mm]! print:border-black! print:text-[54pt]!"
+                  >
                     {char}
                   </span>
                 ))}
@@ -100,7 +109,7 @@ export function PresentPage() {
             <QrCode
               value={link}
               label={`QR code for ${bareUrl(link)}`}
-              className="present-qr rounded-[4px] border border-form-line"
+              className="present-qr rounded-[4px] border border-form-line print:h-[150mm]! print:w-[150mm]! print:border-0!"
             />
             <figcaption className="mt-2 text-center text-lg text-graphite-soft">
               or scan with a phone camera
@@ -109,7 +118,7 @@ export function PresentPage() {
         ) : null}
       </div>
 
-      <footer className="grid gap-6 border-t-2 border-graphite px-6 py-4 sm:px-12 md:grid-cols-[auto_1fr] md:items-end md:gap-12">
+      <footer className="no-print grid gap-6 border-t-2 border-graphite px-6 py-4 sm:px-12 md:grid-cols-[auto_1fr] md:items-end md:gap-12">
         <p className="flex items-center gap-6 pb-3" role="status" aria-live="polite">
           <span className="sheet-stack" data-stack={Math.min(finished, 3)}>
             {finished}

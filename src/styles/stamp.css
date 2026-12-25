@@ -1,0 +1,43 @@
+/*
+ * The status of a quiz, on the shared .stamp from zduno.css: smaller, and never red (red belongs
+ * to grading). Draft is a dashed soft box, Live is form ink set at −2°, Closed is plain graphite.
+ */
+.stamp[data-status] {
+  padding: 1px 8px;
+  border-width: 1.5px;
+  border-radius: 2px;
+  box-shadow: none;
+  color: var(--color-graphite);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  letter-spacing: 0.08em;
+  transform: none;
+}
+.stamp[data-status='draft'] {
+  border-style: dashed;
+  color: var(--color-graphite-soft);
+}
+.stamp[data-status='published'] {
+  color: var(--color-form-strong);
+  box-shadow: inset 0 0 0 1px var(--color-form-line);
+  transform: rotate(-2deg);
+}
+/* A status stamp keeps its own angle when it lands, so the thump scales instead of turning. */
+.stamp[data-status][data-fresh] {
+  animation: stamp-thump 200ms ease-out;
+}
+@keyframes stamp-thump {
+  from {
+    scale: 1.25;
+    opacity: 0.4;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp[data-status][data-fresh] {
+    animation: none;
+  }
+}

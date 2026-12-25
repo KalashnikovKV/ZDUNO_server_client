@@ -1,4 +1,5 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
+import { FocusOnNavigate } from './components/FocusOnNavigate';
 import { RequireAuth } from './components/RequireAuth';
 import { Shell } from './components/Shell';
 import { AccountPage } from './pages/AccountPage';
@@ -14,7 +15,7 @@ import { SignUpPage } from './pages/SignUpPage';
 import { TeamPage } from './pages/TeamPage';
 import { TemplatesPage } from './pages/TemplatesPage';
 
-export const routes: RouteObject[] = [
+const pages: RouteObject[] = [
   { path: '/sign-in', element: <SignInPage /> },
   { path: '/sign-up', element: <SignUpPage /> },
   {
@@ -53,3 +54,5 @@ export const routes: RouteObject[] = [
     ],
   },
 ];
+
+export const routes: RouteObject[] = [{ element: <FocusOnNavigate />, children: pages }];

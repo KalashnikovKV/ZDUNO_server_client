@@ -6,6 +6,7 @@ import { duration, plural, when } from '../lib/format';
 import { matchesSearch } from '../lib/search';
 import { ChoiceBubbles } from '../ui/ChoiceBubbles';
 import { StatusStamp } from '../ui/StatusStamp';
+import { useDocumentTitle } from '../lib/title';
 
 type Filter = 'all' | QuizStatus;
 
@@ -19,6 +20,7 @@ const FILTERS = [
 const isFilter = (value: string): value is Filter => FILTERS.some((option) => option.value === value);
 
 export function QuizzesPage() {
+  useDocumentTitle('Quizzes · ZDUNO');
   // Copied into the address, so coming back from a quiz shows the same list. The page keeps its
   // own copy: the address updates a moment later, and a field bound to it would drop keystrokes.
   const [params, setParams] = useSearchParams();

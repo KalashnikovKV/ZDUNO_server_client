@@ -4,6 +4,7 @@ import { errorMessage, errorStatus, useQuizQuery } from '../api/api';
 import { Editor } from '../components/Editor';
 import { Overview } from '../components/Overview';
 import { PageSheet } from '../components/PageSheet';
+import { useDocumentTitle } from '../lib/title';
 
 export function QuizPage() {
   const id = useParams().id ?? '';
@@ -11,6 +12,7 @@ export function QuizPage() {
   const { data: quiz, error, isLoading, refetch } = useQuizQuery(id, { skip: !valid });
   // Bumped to start the editor again from the server's version (someone else saved meanwhile).
   const [generation, setGeneration] = useState(0);
+  useDocumentTitle(quiz ? `${quiz.title} · ZDUNO` : undefined);
 
   if (!valid || errorStatus(error) === 404 || errorStatus(error) === 400) {
     return (

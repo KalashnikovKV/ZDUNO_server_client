@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { errorMessage, useMeQuery, useOptionsQuery, useSignInMutation } from '../api/api';
-import { CenteredSheet } from '../components/CenteredSheet';
+import { TitlePage } from '../components/TitlePage';
 import { useFormCheck } from '../lib/formCheck';
 import { safeNext } from '../lib/navigation';
 import { Field } from '../ui/Field';
@@ -20,7 +20,12 @@ export function SignInPage() {
   if (me) return <Navigate to={safeNext(params.get('next'))} replace />;
 
   return (
-    <CenteredSheet title="Sign in" lead="Build quizzes, share a code, read the results.">
+    <TitlePage
+      form="Z-0"
+      name="Organizer sign-in"
+      title="Sign in"
+      lead="Build quizzes, share a code, read the results."
+    >
       <form
         className="mt-6 grid gap-5"
         noValidate
@@ -79,6 +84,6 @@ export function SignInPage() {
           </>
         ) : null}
       </p>
-    </CenteredSheet>
+    </TitlePage>
   );
 }

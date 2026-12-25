@@ -25,6 +25,18 @@
   line-height: 1.3;
   color: var(--color-graphite);
 }
+/* On a phone each name has half the width of the screen: a long one wraps onto a second line
+   (and only then ends in an ellipsis) instead of being cut after a word. */
+@media (width < 40rem) {
+  .shell-field-value {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 
 /* Row actions: red is for grading only, so delete is quiet and strikes through on hover. */
 .btn.row-action,

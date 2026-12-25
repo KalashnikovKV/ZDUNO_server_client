@@ -11,7 +11,7 @@ import { json, mockApi } from './api-mock';
 
 const ME: Profile = {
   user: { id: 'u1', email: 'olga@acme.test', name: 'Olga', role: 'owner', mustChangePassword: false },
-  company: { id: 'c1', name: 'Acme', theme: 'form' },
+  company: { id: 'c1', name: 'Acme', theme: 'form', retentionDays: 365 },
   participantAppUrl: 'http://quiz.test',
 };
 const QUIZ_ID = '33333333-3333-4333-8333-333333333333';
@@ -79,13 +79,20 @@ describe('signing in', () => {
       'GET /api/auth/me': unauthorized,
       'GET /api/auth/options': () => json(200, { allowSignup: false }),
       'POST /api/auth/login': () =>
-        json(401, { error: { code: 'unauthorized', message: 'Wrong email or password.' } }),
+        json(401, {
+          error: {
+            code: 'unauthorized',
+            message: 'Wrong email or password. After 5 failed attempts, sign-in pauses for 15 minutes.',
+          },
+        }),
     });
     renderAt('/sign-in');
     await userEvent.type(await screen.findByLabelText('Work email'), 'x@acme.test');
     await userEvent.type(screen.getByLabelText('Password'), 'nope nope nope');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email or password.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Wrong email or password. After 5 failed attempts, sign-in pauses for 15 minutes.',
+    );
     expect(screen.queryByRole('link', { name: 'Create a company account' })).not.toBeInTheDocument();
   });
 
@@ -133,20 +140,23 @@ describe('signing in', () => {
           error: {
             code: 'validation_error',
             message: 'Some fields are not filled in correctly.',
-            details: [{ path: 'password', message: 'Do not use your email as the password.' }],
+            details: [{ path: 'email', message: 'Enter an email like name@company.com.' }],
           },
         }),
     });
     renderAt('/sign-up');
     await userEvent.type(await screen.findByLabelText('Company name'), 'Acme');
     await userEvent.type(screen.getByLabelText('Your name'), 'Olga');
-    await userEvent.type(screen.getByLabelText('Work email'), 'olga@acme.test');
+    // Passes the form's own check, not the server's: a one-letter domain ending.
+    const email = screen.getByLabelText('Work email');
+    await userEvent.type(email, 'olga@acme.t');
     const password = screen.getByLabelText('Password');
     expect(password).toHaveAccessibleDescription('At least 10 characters. A short sentence works well.');
-    await userEvent.type(password, 'olga@acme.test');
+    await userEvent.type(password, 'long enough password');
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
-    await waitFor(() => expect(password).toHaveAttribute('aria-invalid', 'true'));
-    expect(password).toHaveAccessibleDescription('Do not use your email as the password.');
+    await waitFor(() => expect(email).toHaveAttribute('aria-invalid', 'true'));
+    expect(email).toHaveAccessibleDescription('Enter an email like name@company.com.');
+    expect(password).not.toHaveAttribute('aria-invalid');
   });
 
   it('keeps a teammate with a temporary password on the password page', async () => {
@@ -406,7 +416,9 @@ describe('editing a draft', () => {
       [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, server),
       [`PATCH /api/quizzes/${QUIZ_ID}`]: () =>
         failTitle
-          ? json(500, { error: { code: 'internal', message: 'The server stumbled.' } })
+          ? json(500, {
+              error: { code: 'internal_error', message: 'Something went wrong on our side. Try again.' },
+            })
           : json(200, server),
       [`PUT /api/quizzes/${QUIZ_ID}/questions`]: () => {
         server = { ...server, updatedAt: '2026-12-24T10:05:00.000Z' };
@@ -414,14 +426,18 @@ describe('editing a draft', () => {
       },
       [`POST /api/quizzes/${QUIZ_ID}/publish`]: () =>
         json(412, {
-          error: { code: 'draft_changed', message: 'Someone else saved this draft after you opened it.' },
+          error: {
+            code: 'draft_changed',
+            message:
+              'Someone else saved this draft after you opened it. Load their version, then make your changes again.',
+          },
         }),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
     const title = await screen.findByLabelText('Title');
     await userEvent.type(title, '!');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('The server stumbled.')).toBeInTheDocument();
+    expect(await screen.findByText('Something went wrong on our side. Try again.')).toBeInTheDocument();
 
     // The title goes back as it was; only the question changes now, and that save works.
     failTitle = false;
@@ -515,7 +531,7 @@ describe('editing a draft', () => {
           error: {
             code: 'validation_error',
             message: 'Some fields are not filled in correctly.',
-            details: [{ path: '0.answers', message: 'Accepted answers repeat each other' }],
+            details: [{ path: '0.answers', message: 'Accepted answers repeat each other.' }],
           },
         }),
     });
@@ -523,7 +539,7 @@ describe('editing a draft', () => {
     const question = await screen.findByRole('listitem', { name: 'Question 1' });
     await userEvent.type(within(question).getByLabelText('Question 1'), ' (two letters)');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await within(question).findByText('Accepted answers repeat each other')).toBeInTheDocument();
+    expect(await within(question).findByText('Accepted answers repeat each other.')).toBeInTheDocument();
   });
 
   it('sets a pass mark and shows the points it takes', async () => {
@@ -570,7 +586,8 @@ describe('editing a draft', () => {
           return json(412, {
             error: {
               code: 'draft_changed',
-              message: 'Someone else saved this draft after you opened it.',
+              message:
+                'Someone else saved this draft after you opened it. Load their version, then make your changes again.',
             },
           });
         }
@@ -617,7 +634,8 @@ describe('editing a draft', () => {
         json(412, {
           error: {
             code: 'draft_changed',
-            message: 'Someone else saved this draft after you opened it.',
+            message:
+              'Someone else saved this draft after you opened it. Load their version, then make your changes again.',
           },
         }),
     });
@@ -656,7 +674,7 @@ describe('editing a draft', () => {
           error: {
             code: 'validation_error',
             message: 'Some fields are not filled in correctly.',
-            details: [{ path: '1.answers', message: 'Too much for the second one' }],
+            details: [{ path: '1.answers', message: 'Add at least one accepted answer.' }],
           },
         }),
     });
@@ -664,12 +682,12 @@ describe('editing a draft', () => {
     const first = await screen.findByRole('listitem', { name: 'Question 1' });
     await userEvent.type(within(first).getByLabelText('Question 1'), ' really');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
-    await screen.findByText('Too much for the second one');
+    await screen.findByText('Add at least one accepted answer.');
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete question 1' }));
     const only = screen.getByRole('listitem', { name: 'Question 1' });
     expect(within(only).getByLabelText('Question 1')).toHaveValue('Second?');
-    expect(within(only).getByText('Too much for the second one')).toBeInTheDocument();
+    expect(within(only).getByText('Add at least one accepted answer.')).toBeInTheDocument();
   });
 
   it('says what is wrong with the title when the server refuses it', async () => {
@@ -681,14 +699,16 @@ describe('editing a draft', () => {
           error: {
             code: 'validation_error',
             message: 'Some fields are not filled in correctly.',
-            details: [{ path: 'title', message: 'Use plain text on one line' }],
+            details: [{ path: 'title', message: 'Line breaks and control characters are not allowed.' }],
           },
         }),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
     await userEvent.type(await screen.findByLabelText('Title'), ' 2027');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('Title: Use plain text on one line')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Title: Line breaks and control characters are not allowed.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
   });
 
@@ -697,7 +717,9 @@ describe('editing a draft', () => {
       'GET /api/auth/me': () => json(200, ME),
       [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, quiz()),
       [`DELETE /api/quizzes/${QUIZ_ID}`]: () =>
-        json(403, { error: { code: 'forbidden', message: 'Only the company owner can delete this.' } }),
+        json(403, {
+          error: { code: 'forbidden', message: 'Only the company owner can delete a quiz that has results.' },
+        }),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
     await userEvent.type(await screen.findByLabelText('Title'), ' 2027');
@@ -862,8 +884,9 @@ describe('a live quiz', () => {
     const nameCell = (row: HTMLElement) => within(row).getByRole('link').closest('td')!;
     expect(within(nameCell(rows[0]!)).getByText('Handed in')).toHaveClass('sm:hidden');
     expect(within(nameCell(rows[1]!)).getByText('Answering')).toHaveClass('sm:hidden');
-    expect(within(rows[1]!).getByRole('img', { name: '0 right, 1 wrong, 1 blank' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '50% right of 2 answers' })).toBeInTheDocument();
+    expect(within(rows[1]!).getByRole('img', { name: '0 correct, 1 wrong, 1 blank' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '50% correct of 2 answers' })).toBeInTheDocument();
+    expect(screen.getByText('50% correct, 1 of 2')).toBeInTheDocument();
     // The timing mark in the first cell is filled once a sheet is handed in, tinted while answering.
     const mark = (row: HTMLElement) => within(row).getAllByRole('cell')[0]!.querySelector('.timing-mark');
     expect(mark(rows[0]!)).toHaveAttribute('data-filled');
@@ -878,10 +901,7 @@ describe('a live quiz', () => {
     const figures = within(office).getAllByRole('cell');
     expect(figures.map((td) => td.textContent)).toEqual(['100%', '2', '1', '2 of 2']);
     expect(figures[0]).toHaveAttribute('data-main');
-    expect(screen.getByRole('link', { name: 'Download CSV' })).toHaveAttribute(
-      'href',
-      `/api/quizzes/${QUIZ_ID}/results.csv`,
-    );
+    expect(screen.getByRole('button', { name: 'Download CSV' })).toBeEnabled();
 
     // Three dialogs live on this page; each is named by its own title.
     await userEvent.click(screen.getByRole('button', { name: 'Close quiz' }));
@@ -941,6 +961,71 @@ function beaSheet(): AttemptSheet {
   };
 }
 
+describe('downloading the CSV', () => {
+  const page = (csv: () => Response) => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
+      [`GET /api/quizzes/${QUIZ_ID}/results.csv`]: csv,
+    });
+    const saved: { name: string; blob: Blob }[] = [];
+    const blobs = new Map<string, Blob>();
+    vi.stubGlobal(
+      'URL',
+      Object.assign(class extends URL {}, {
+        createObjectURL: (blob: Blob) => {
+          const url = `blob:test/${blobs.size}`;
+          blobs.set(url, blob);
+          return url;
+        },
+        revokeObjectURL: () => undefined,
+      }),
+    );
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push({ name: this.download, blob: blobs.get(this.getAttribute('href') ?? '')! });
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    return saved;
+  };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('saves the file under the server’s name, with the byte order mark Excel needs', async () => {
+    const saved = page(
+      () =>
+        new Response('\uFEFFName,Score\r\nBea,2\r\n', {
+          status: 200,
+          headers: {
+            'content-type': 'text/csv; charset=utf-8',
+            'content-disposition': 'attachment; filename="zduno-results-AB3X9K.csv"',
+          },
+        }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Download CSV' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]!.name).toBe('zduno-results-AB3X9K.csv');
+    const bytes = new Uint8Array(await saved[0]!.blob.arrayBuffer());
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(new TextDecoder().decode(bytes)).toBe('Name,Score\r\nBea,2\r\n');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says how long to wait when the server allows no more downloads this minute', async () => {
+    const saved = page(() =>
+      json(429, {
+        error: { code: 'too_many_requests', message: 'Too many requests. Try again in 1 minute.' },
+      }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Download CSV' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The CSV can be downloaded 10 times a minute. Wait a minute, then download it again.',
+    );
+    expect(saved).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Download CSV' })).toBeEnabled();
+  });
+});
+
 describe('one participant’s sheet', () => {
   it('opens from the results and shows each answer beside the key', async () => {
     mockApi({
@@ -956,6 +1041,13 @@ describe('one participant’s sheet', () => {
     expect(router.state.location.pathname).toBe(`/quizzes/${QUIZ_ID}/sheets/a1`);
     expect(screen.getByText(/Fire safety drill · handed in after 41 s/)).toBeInTheDocument();
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
+    // "Correct", the word the results use for a right answer.
+    const figures = screen.getByText('Score', { selector: 'dt' }).closest('dl')!;
+    expect(
+      within(figures)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual(['Score', 'Correct', 'Place']);
 
     // The questions themselves, not the option lists inside them.
     const [first, second, third] = [
@@ -1251,7 +1343,9 @@ describe('removing a sheet from the results', () => {
       [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () =>
         failing
-          ? json(503, { error: { code: 'unavailable', message: 'The server is restarting.' } })
+          ? json(500, {
+              error: { code: 'internal_error', message: 'Something went wrong on our side. Try again.' },
+            })
           : json(200, liveResults()),
       [`DELETE /api/quizzes/${QUIZ_ID}/attempts/a2`]: () => {
         failing = true;
@@ -1309,7 +1403,8 @@ describe('removing a sheet from the results', () => {
 describe('a new account in a used tab', () => {
   it('drops what was cached for the previous company', async () => {
     mockApi({
-      'POST /api/auth/signup': () => json(201, { ...ME, company: { id: 'c2', name: 'Beta', theme: 'form' } }),
+      'POST /api/auth/signup': () =>
+        json(201, { ...ME, company: { id: 'c2', name: 'Beta', theme: 'form', retentionDays: 365 } }),
     });
     const store = makeStore();
     await store.dispatch(
@@ -1417,6 +1512,136 @@ describe('the account page', () => {
   });
 });
 
+describe('how long answer sheets are kept', () => {
+  const account = (patch: (body: { retentionDays?: number }) => Response) => {
+    let company = ME.company;
+    const calls = mockApi({
+      'GET /api/auth/me': () => json(200, { ...ME, company }),
+      'GET /api/auth/sessions': () => json(200, { otherDevices: 0 }),
+      'PATCH /api/company': async (request) => {
+        const body = (await request.json()) as { retentionDays?: number };
+        const response = patch(body);
+        if (response.ok) company = { ...company, ...body };
+        return response;
+      },
+    });
+    renderAt('/account');
+    return calls;
+  };
+  const patches = (calls: Request[]) => calls.filter((c) => c.method === 'PATCH');
+
+  it('says what is deleted and when, and saves a longer period', async () => {
+    const calls = account((body) => json(200, { ...ME.company, ...body }));
+    const days = await screen.findByLabelText('Keep sheets for, in days');
+    expect(days).toHaveValue(365);
+    expect(days).toHaveAccessibleDescription('From 30 days to 10 years (3650 days). 365 days is 1 year.');
+    const section = screen.getByRole('region', { name: 'Answer sheets' });
+    expect(section).toHaveTextContent(/ZDUNO deletes its answer sheets: participants’ names, their answers/);
+    expect(section).toHaveTextContent(/The quiz itself, with its questions and key, stays/);
+    expect(section).toHaveTextContent(/The clean-up runs every 6 hours/);
+    expect(screen.getByRole('button', { name: 'Save period' })).toBeDisabled();
+
+    await userEvent.clear(days);
+    await userEvent.type(days, '730');
+    expect(days).toHaveAccessibleDescription('From 30 days to 10 years (3650 days). 730 days is 2 years.');
+    await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
+    expect(
+      await screen.findByText('Saved. Sheets are kept for 730 days after a quiz closes.'),
+    ).toHaveAttribute('role', 'status');
+    // Longer keeps everything: no question asked.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await patches(calls)[0]!.json()).toEqual({ retentionDays: 730 });
+  });
+
+  it('explains a period out of range in its own words instead of sending it', async () => {
+    const calls = account((body) => json(200, { ...ME.company, ...body }));
+    const days = await screen.findByLabelText('Keep sheets for, in days');
+    await userEvent.clear(days);
+    await userEvent.type(days, '7');
+    await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
+    expect(days).toHaveAccessibleDescription('Enter a whole number from 30 to 3650.');
+    expect(days).toHaveFocus();
+
+    await userEvent.clear(days);
+    expect(days).not.toHaveAttribute('aria-invalid');
+    await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
+    expect(days).toHaveAccessibleDescription('Fill this in.');
+    expect(patches(calls)).toHaveLength(0);
+  });
+
+  it('asks before a shorter period, because older sheets then go at the next clean-up', async () => {
+    const calls = account((body) => json(200, { ...ME.company, ...body }));
+    const days = await screen.findByLabelText('Keep sheets for, in days');
+    await userEvent.clear(days);
+    await userEvent.type(days, '90');
+    await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
+    const dialog = screen.getByRole('dialog', { name: 'Keep sheets for 90 days instead of 365?' });
+    expect(dialog).toHaveTextContent(
+      'Sheets of quizzes closed more than 90 days ago are deleted at the next clean-up, within 6 hours. This cannot be undone.',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(patches(calls)).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Shorten the period' }));
+    expect(
+      await screen.findByText('Saved. Sheets are kept for 90 days after a quiz closes.'),
+    ).toBeInTheDocument();
+    expect(await patches(calls)[0]!.json()).toEqual({ retentionDays: 90 });
+  });
+
+  it('shows an editor the period without a way to change it', async () => {
+    mockApi({
+      'GET /api/auth/me': () =>
+        json(200, {
+          ...ME,
+          user: { ...ME.user, role: 'editor' },
+          company: { ...ME.company, retentionDays: 90 },
+        }),
+      'GET /api/auth/sessions': () => json(200, { otherDevices: 0 }),
+    });
+    renderAt('/account');
+    const section = await screen.findByRole('region', { name: 'Answer sheets' });
+    expect(within(section).getByRole('term')).toHaveTextContent('Kept for');
+    expect(within(section).getAllByRole('definition')[0]).toHaveTextContent('90 days');
+    expect(
+      within(section).getByText(/that is about 3 months\. Only the owner can change this\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Keep sheets for, in days')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save period' })).not.toBeInTheDocument();
+  });
+
+  it('says so when the owner was made an editor meanwhile, and turns the page read-only', async () => {
+    let role: 'owner' | 'editor' = 'owner';
+    mockApi({
+      'GET /api/auth/me': () => json(200, { ...ME, user: { ...ME.user, role } }),
+      'GET /api/auth/sessions': () => json(200, { otherDevices: 0 }),
+      'PATCH /api/company': () => {
+        role = 'editor';
+        return json(403, {
+          error: {
+            code: 'forbidden',
+            message: 'Only the company owner can do this. Reload to see your current role.',
+          },
+        });
+      },
+    });
+    renderAt('/account');
+    const days = await screen.findByLabelText('Keep sheets for, in days');
+    await userEvent.clear(days);
+    await userEvent.type(days, '400');
+    await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
+    expect(
+      await screen.findByText('Another owner has made you an editor, so this was not saved.'),
+    ).toHaveAttribute('role', 'alert');
+    await waitFor(() => expect(screen.queryByLabelText('Keep sheets for, in days')).not.toBeInTheDocument());
+    expect(screen.queryByLabelText('Company name')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Another owner has made you an editor, so this was not saved.'),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('the company’s sheet colour', () => {
   afterEach(() => {
     delete document.documentElement.dataset.theme;
@@ -1480,7 +1705,9 @@ describe('the company’s sheet colour', () => {
     expect(screen.queryByRole('button', { name: 'Save colour' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Company name')).not.toBeInTheDocument();
     expect(
-      screen.getByText('Only the owner can rename the company or change its colour.'),
+      screen.getByText(
+        'Only the owner can rename the company, change its colour or how long sheets are kept.',
+      ),
     ).toBeInTheDocument();
   });
 
@@ -1672,7 +1899,9 @@ describe('quiz actions on the live page', () => {
   it('treats a quiz a colleague already closed as closed', async () => {
     routes({
       [`POST /api/quizzes/${QUIZ_ID}/close`]: () =>
-        json(409, { error: { code: 'not_live', message: 'Only a live quiz can be closed.' } }),
+        json(409, {
+          error: { code: 'not_live', message: 'Only a live quiz can be closed. Reload to see its status.' },
+        }),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Close quiz' }));
@@ -1799,7 +2028,7 @@ describe('editing a draft that changed elsewhere', () => {
 
   it('offers the published quiz when a colleague published it meanwhile', async () => {
     let published = false;
-    mockApi({
+    const calls = mockApi({
       'GET /api/auth/me': () => json(200, ME),
       [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, published ? liveQuiz() : draftWithQuestion()),
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
@@ -1810,12 +2039,37 @@ describe('editing a draft that changed elsewhere', () => {
         });
       },
     });
+    const quizReads = () => calls.filter((c) => c.method === 'GET' && c.url.endsWith(`/quizzes/${QUIZ_ID}`));
     renderAt(`/quizzes/${QUIZ_ID}`);
     await userEvent.type(await screen.findByLabelText('Title'), ' 2');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText(/A colleague published this quiz meanwhile/)).toBeInTheDocument();
+    // The refusal does not reload the quiz by itself: the published version would replace the
+    // editor, taking the message and the unsaved title with it before anyone could read them.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(quizReads()).toHaveLength(1);
+    expect(screen.getByLabelText('Title')).toHaveValue('Fire safety drill 2');
     await userEvent.click(screen.getByRole('button', { name: 'Open the published quiz' }));
     expect(await screen.findByRole('img', { name: 'Code A B 3 X 9 K' })).toBeInTheDocument();
+  });
+
+  it('keeps the editor and its message when publishing finds the quiz already published', async () => {
+    let published = false;
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, published ? liveQuiz() : draftWithQuestion()),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
+      [`POST /api/quizzes/${QUIZ_ID}/publish`]: () => {
+        published = true;
+        return json(409, { error: { code: 'quiz_locked', message: 'The quiz is already published.' } });
+      },
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Publish' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Publish and get the code' }));
+    expect(await screen.findByText(/A colleague published this quiz meanwhile/)).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getByRole('button', { name: 'Open the published quiz' })).toBeInTheDocument();
   });
 
   it('keeps the title saved when the questions fail, and sends them on top of it next time', async () => {
@@ -1827,14 +2081,18 @@ describe('editing a draft that changed elsewhere', () => {
         json(200, { ...draftWithQuestion(), title: 'New', updatedAt: '2026-12-24T10:05:00.000Z' }),
       [`PUT /api/quizzes/${QUIZ_ID}/questions`]: () =>
         failQuestions
-          ? json(500, { error: { code: 'internal', message: 'Something went wrong. Try again.' } })
+          ? json(500, {
+              error: { code: 'internal_error', message: 'Something went wrong on our side. Try again.' },
+            })
           : json(200, { ...draftWithQuestion(), updatedAt: '2026-12-24T10:06:00.000Z' }),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
     await userEvent.type(await screen.findByLabelText('Title'), ' 2');
     await userEvent.type(screen.getByRole('textbox', { name: 'Question 1' }), ' now');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong on our side. Try again.',
+    );
     expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
 
     failQuestions = false;
@@ -1871,6 +2129,77 @@ describe('editing a draft that changed elsewhere', () => {
   });
 });
 
+describe('a session that ends while the panel is open', () => {
+  it('goes to sign-in once, says why, and comes back after signing in', async () => {
+    let session: 'open' | 'ended' | 'new' = 'open';
+    mockApi({
+      'GET /api/auth/me': () => (session === 'ended' ? unauthorized() : json(200, ME)),
+      'GET /api/auth/options': () => json(200, { allowSignup: true }),
+      'GET /api/quizzes': () => json(200, []),
+      'GET /api/templates': () => (session === 'ended' ? unauthorized() : json(200, [])),
+      'POST /api/auth/login': () => {
+        session = 'new';
+        return json(200, ME);
+      },
+    });
+    const router = renderAt('/quizzes');
+    await screen.findByRole('heading', { name: 'Quizzes' });
+
+    // Twelve hours without a request: the server has deleted the session.
+    session = 'ended';
+    await userEvent.click(screen.getByRole('link', { name: 'Templates' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+    expect(router.state.location.search).toBe('?next=%2Ftemplates');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'You were signed out. ZDUNO ends a session after a long pause, some days after signing in, or at once when the password is reset or “Sign out other devices” is used elsewhere.',
+    );
+    // The profile still cached from before must not send the page back: it stays on sign-in.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(router.state.location.pathname).toBe('/sign-in');
+
+    await userEvent.type(screen.getByLabelText('Work email'), 'olga@acme.test');
+    await userEvent.type(screen.getByLabelText('Password'), 'long enough password');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/templates'));
+  });
+
+  it('tells a teammate whose temporary password ran out to ask the owner for a new one', async () => {
+    let ended = false;
+    mockApi({
+      'GET /api/auth/me': () =>
+        ended
+          ? unauthorized()
+          : json(200, { ...ME, user: { ...ME.user, role: 'editor', mustChangePassword: true } }),
+      'GET /api/auth/options': () => json(200, { allowSignup: true }),
+      'POST /api/auth/password': () => {
+        // Seven days later: the server ends the session opened with the temporary password.
+        ended = true;
+        return unauthorized();
+      },
+    });
+    const router = renderAt('/set-password');
+    await userEvent.type(await screen.findByLabelText('Temporary password'), 'abcd-abcd-abcd-abcd');
+    await userEvent.type(screen.getByLabelText('New password'), 'a brand new password');
+    await userEvent.type(screen.getByLabelText('New password again'), 'a brand new password');
+    await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'You were signed out. A temporary password works for 7 days: if yours no longer does, ask the company owner for a new one.',
+    );
+  });
+
+  it('says nothing of the kind to someone who simply opens the panel signed out', async () => {
+    mockApi({
+      'GET /api/auth/me': unauthorized,
+      'GET /api/auth/options': () => json(200, { allowSignup: true }),
+    });
+    const router = renderAt('/quizzes');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+    await screen.findByLabelText('Work email');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+});
+
 describe('errors in plain words', () => {
   it('says to wait after too many tries and to check the internet when offline', async () => {
     let offline = false;
@@ -1880,7 +2209,7 @@ describe('errors in plain words', () => {
       'POST /api/auth/login': () => {
         if (offline) throw new TypeError('Failed to fetch');
         return json(429, {
-          error: { code: 'too_many_requests', message: 'Rate limit exceeded, retry in 1 minute' },
+          error: { code: 'too_many_requests', message: 'Too many requests. Try again in 1 minute.' },
         });
       },
     });
@@ -2017,14 +2346,70 @@ describe('managing the team', () => {
       'GET /api/users': () => json(200, [OLGA]),
       'POST /api/users': () =>
         json(409, {
-          error: { code: 'email_taken', message: 'Someone at ZDUNO already uses this email.' },
+          error: {
+            code: 'email_taken',
+            message: 'This email cannot be added. Ask your colleague which address they use for work.',
+          },
         }),
     });
     renderAt('/team');
     await userEvent.type(await screen.findByLabelText('Name'), 'Ed');
     await userEvent.type(screen.getByLabelText('Work email'), 'ed@acme.test');
     await userEvent.click(screen.getByRole('button', { name: 'Add teammate' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Someone at ZDUNO already uses this email.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This email cannot be added. Ask your colleague which address they use for work.',
+    );
+  });
+
+  it('explains a refusal when another owner made this one an editor meanwhile', async () => {
+    let role: 'owner' | 'editor' = 'owner';
+    const forbidden = () => {
+      role = 'editor';
+      return json(403, {
+        error: {
+          code: 'forbidden',
+          message: 'Only the company owner can do this. Reload to see your current role.',
+        },
+      });
+    };
+    mockApi({
+      'GET /api/auth/me': () => json(200, { ...ME, user: { ...ME.user, role } }),
+      'GET /api/users': () => json(200, [OLGA, ED]),
+      'POST /api/users/u2/reset-password': forbidden,
+    });
+    renderAt('/team');
+    await userEvent.click(await screen.findByRole('button', { name: 'Reset password' }));
+    expect(
+      await screen.findByText(
+        'Another owner has made you an editor, so this was not done. Owners add teammates, reset passwords and change roles.',
+      ),
+    ).toHaveAttribute('role', 'alert');
+    expect(screen.queryByRole('button', { name: 'Reset password' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Add a teammate' })).not.toBeInTheDocument();
+    expect(screen.getByText('Only an owner can change the team.')).toBeInTheDocument();
+  });
+
+  it('keeps the explanation when adding a teammate is refused the same way', async () => {
+    let role: 'owner' | 'editor' = 'owner';
+    mockApi({
+      'GET /api/auth/me': () => json(200, { ...ME, user: { ...ME.user, role } }),
+      'GET /api/users': () => json(200, [OLGA]),
+      'POST /api/users': () => {
+        role = 'editor';
+        return json(403, { error: { code: 'forbidden', message: 'Only the company owner can do this.' } });
+      },
+    });
+    renderAt('/team');
+    await userEvent.type(await screen.findByLabelText('Name'), 'Ed');
+    await userEvent.type(screen.getByLabelText('Work email'), 'ed@acme.test');
+    await userEvent.click(screen.getByRole('button', { name: 'Add teammate' }));
+    // The form goes away with the owner role; the reason stays on the page.
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Add a teammate' })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Another owner has made you an editor, so this was not done.',
+    );
   });
 
   it('shows an editor the team without ways to change it', async () => {

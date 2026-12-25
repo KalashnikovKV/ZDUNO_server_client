@@ -33,11 +33,11 @@ describe('the cell scale', () => {
   it('is one named image with a label and hidden without one', () => {
     const { container } = render(
       <>
-        <CellScale percent={40} label="40% right of 5 answers" />
+        <CellScale percent={40} label="40% correct of 5 answers" />
         <CellScale percent={40} />
       </>,
     );
-    expect(screen.getByRole('img', { name: '40% right of 5 answers' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '40% correct of 5 answers' })).toBeInTheDocument();
     expect(screen.getAllByRole('img')).toHaveLength(1);
     expect(container.querySelectorAll('.cell-scale')[1]).toHaveAttribute('aria-hidden', 'true');
   });

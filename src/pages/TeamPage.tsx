@@ -3,6 +3,7 @@ import { Loading } from '../ui/Loading';
 import {
   errorDetails,
   errorMessage,
+  notOwnerAnyMore,
   useAddMemberMutation,
   useMeQuery,
   useRemoveMemberMutation,
@@ -14,6 +15,7 @@ import {
 } from '../api/api';
 import { PageSheet } from '../components/PageSheet';
 import { useFormCheck } from '../lib/formCheck';
+import { useOwnerRefusal } from '../lib/ownerRefusal';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { CopyButton } from '../ui/CopyButton';
 import { Field } from '../ui/Field';
@@ -31,6 +33,10 @@ export function TeamPage() {
   const [update, updating] = useUpdateMemberMutation();
   const [reset, resetting] = useResetPasswordMutation();
   const [remove, removing] = useRemoveMemberMutation();
+  // An owner action refused because another owner made this person an editor meanwhile: the
+  // page is read again (the owner controls go away) and says why.
+  const { refused, handle: onRefused } = useOwnerRefusal();
+  const rowError = [updating.error, resetting.error].find((e) => e && !notOwnerAnyMore(e));
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
@@ -59,9 +65,15 @@ export function TeamPage() {
             </div>
           </div>
         ) : null}
-        {updating.error || resetting.error ? (
+        {refused ? (
           <p role="alert" className="notice mx-5 mt-5 sm:mx-8" data-tone="error">
-            {errorMessage(updating.error ?? resetting.error)}
+            {owner
+              ? refused
+              : 'Another owner has made you an editor, so this was not done. Owners add teammates, reset passwords and change roles.'}
+          </p>
+        ) : rowError ? (
+          <p role="alert" className="notice mx-5 mt-5 sm:mx-8" data-tone="error">
+            {errorMessage(rowError)}
           </p>
         ) : null}
 
@@ -99,7 +111,11 @@ export function TeamPage() {
                         id={`role-${member.id}`}
                         className="input w-auto py-1.5"
                         value={member.role}
-                        onChange={(event) => void update({ id: member.id, role: event.target.value as Role })}
+                        onChange={(event) =>
+                          void update({ id: member.id, role: event.target.value as Role })
+                            .unwrap()
+                            .catch(onRefused)
+                        }
                       >
                         <option value="editor">Editor</option>
                         <option value="owner">Owner</option>
@@ -117,7 +133,7 @@ export function TeamPage() {
                                 password: r.temporaryPassword,
                               }),
                             )
-                            .catch(() => undefined);
+                            .catch(onRefused);
                         }}
                       >
                         Reset password
@@ -142,7 +158,7 @@ export function TeamPage() {
         )}
       </PageSheet>
 
-      {owner ? <AddMember onAdded={setHandout} /> : null}
+      {owner ? <AddMember onAdded={setHandout} onRefused={onRefused} /> : null}
 
       <ConfirmDialog
         open={toRemove !== null}
@@ -150,14 +166,16 @@ export function TeamPage() {
         confirmLabel="Remove from team"
         tone="danger"
         busy={removing.isLoading}
-        error={removing.error ? errorMessage(removing.error) : undefined}
+        error={removing.error && !notOwnerAnyMore(removing.error) ? errorMessage(removing.error) : undefined}
         onCancel={() => setToRemove(null)}
         onConfirm={() => {
           if (!toRemove) return;
           void remove(toRemove.id)
             .unwrap()
             .then(() => setToRemove(null))
-            .catch(() => undefined);
+            .catch((error: unknown) => {
+              if (onRefused(error)) setToRemove(null);
+            });
         }}
       >
         They are signed out at once. Quizzes they made stay with the company.
@@ -168,8 +186,11 @@ export function TeamPage() {
 
 function AddMember({
   onAdded,
+  onRefused,
 }: {
   onAdded: (handout: { name: string; email: string; password: string }) => void;
+  /** True when the server refused because the caller is no longer an owner; the page explains it. */
+  onRefused: (error: unknown) => boolean;
 }) {
   const [add, { isLoading, error, reset }] = useAddMemberMutation();
   const [form, setForm] = useState({ name: '', email: '', role: 'editor' as Role });
@@ -207,7 +228,7 @@ function AddMember({
               });
               setForm({ name: '', email: '', role: 'editor' });
             })
-            .catch(() => undefined);
+            .catch(onRefused);
         }}
       >
         <Field id="member-name" label="Name" error={fieldError('name')}>
@@ -244,7 +265,7 @@ function AddMember({
         <button type="submit" className="btn btn-primary md:mt-[1.6rem]" disabled={isLoading}>
           Add teammate
         </button>
-        {error && !errorDetails(error).length ? (
+        {error && !errorDetails(error).length && !notOwnerAnyMore(error) ? (
           <p role="alert" className="notice md:col-span-4" data-tone="error">
             {errorMessage(error)}
           </p>

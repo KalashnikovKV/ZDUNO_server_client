@@ -11,12 +11,48 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function problemOf(control: Control): string | null {
   if (control.disabled) return null;
   const value = control.value.trim();
+  if (control instanceof HTMLInputElement && control.type === 'number') {
+    const number = numberProblem(control);
+    if (number) return number;
+  }
   if (control.required && !value) return 'Fill this in.';
   if (control instanceof HTMLInputElement && value) {
     if (control.type === 'email' && !EMAIL.test(value)) return 'Enter an email like name@company.com.';
     if (control.minLength > 0 && control.value.length < control.minLength) {
       return `Use at least ${control.minLength} characters.`;
     }
+  }
+  return null;
+}
+
+/**
+ * A number field (min, max, whole numbers unless step="any"). Letters typed into it leave the
+ * value empty, so `badInput` is checked before "Fill this in." could say something untrue.
+ */
+function numberProblem(control: HTMLInputElement): string | null {
+  const min = control.min === '' ? null : Number(control.min);
+  const max = control.max === '' ? null : Number(control.max);
+  const whole = control.step !== 'any';
+  const wanted =
+    min !== null && max !== null
+      ? `from ${min} to ${max}`
+      : min !== null
+        ? `of at least ${min}`
+        : max !== null
+          ? `of at most ${max}`
+          : '';
+  const message = `Enter ${whole ? 'a whole number' : 'a number'}${wanted ? ` ${wanted}` : ''}.`;
+  if (control.validity.badInput) return message;
+  const value = control.value.trim();
+  if (!value) return null;
+  const number = Number(value);
+  if (
+    !Number.isFinite(number) ||
+    (whole && !Number.isInteger(number)) ||
+    (min !== null && number < min) ||
+    (max !== null && number > max)
+  ) {
+    return message;
   }
   return null;
 }

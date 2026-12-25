@@ -30,11 +30,13 @@
     font-size: clamp(1rem, 1.1vw, 1.375rem);
   }
 
+  /* Capped by the height as well, so the boxes leave the title room under the header at
+     1280×720; at 1920×1080 the caps in rem decide, as before. */
   .present-code .char-box {
-    width: clamp(3.4rem, min(8.5vw, 13dvh), 7rem);
-    height: clamp(4.25rem, min(11vw, 17dvh), 9rem);
+    width: clamp(3.4rem, min(8.5vw, 11.5dvh), 7rem);
+    height: clamp(4.25rem, min(11vw, 15dvh), 9rem);
     border-width: 2px;
-    font-size: clamp(2.75rem, min(7.5vw, 11.5dvh), 6.25rem);
+    font-size: clamp(2.75rem, min(7.5vw, 10dvh), 6.25rem);
   }
 
   .present-qr {
@@ -151,5 +153,16 @@
     color: var(--color-graphite-soft);
     font-stretch: 82%;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* A 720-pixel projector: tighter ledger rows give the title its air under the header. */
+  @media (max-height: 50rem) {
+    .ledger td {
+      padding-block: 0.05rem;
+    }
+
+    .ledger td.score .pen {
+      font-size: 1.75em;
+    }
   }
 }

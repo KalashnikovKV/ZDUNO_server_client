@@ -3,6 +3,8 @@ import { Loading } from '../ui/Loading';
 import { Link } from 'react-router-dom';
 import {
   errorMessage,
+  errorStatus,
+  useDownloadResultsMutation,
   useMeQuery,
   useRemoveAttemptMutation,
   useResultsQuery,
@@ -25,6 +27,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
   const owner = useMeQuery().data?.user.role === 'owner';
   const [toRemove, setToRemove] = useState<AttemptResult | null>(null);
   const [removeAttempt, removing] = useRemoveAttemptMutation();
+  const [download, downloading] = useDownloadResultsMutation();
   const resetRemoving = removing.reset;
   const askToRemove = useCallback(
     (row: AttemptResult) => {
@@ -70,11 +73,33 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
             <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
               Print results
             </button>
-            <a className="btn btn-secondary" href={`/api/quizzes/${quizId}/results.csv`} download>
-              Download CSV
-            </a>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={downloading.isLoading}
+              onClick={() => {
+                void download(quizId)
+                  .unwrap()
+                  .then((file) => {
+                    saveFile(file.csv, file.filename);
+                    // The text has been handed to the browser: it need not stay in the store.
+                    downloading.reset();
+                  })
+                  .catch(() => undefined);
+              }}
+            >
+              {downloading.isLoading ? 'Preparing CSV…' : 'Download CSV'}
+            </button>
           </div>
         </header>
+
+        {downloading.error ? (
+          <p role="alert" className="notice no-print mx-5 mt-4 sm:mx-8" data-tone="error">
+            {errorStatus(downloading.error) === 429
+              ? 'The CSV can be downloaded 10 times a minute. Wait a minute, then download it again.'
+              : `The CSV did not download. ${errorMessage(downloading.error)}`}
+          </p>
+        ) : null}
 
         {error ? (
           <p role="status" className="notice rounded-none px-5 py-2.5 text-sm sm:px-8">
@@ -173,7 +198,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
               Question by question
             </h2>
             <p className="text-graphite-soft">
-              Share of right answers among those who answered. Few filled cells show what to explain again;
+              Share of correct answers among those who answered. Few filled cells show what to explain again;
               open a question to see what people chose.
             </p>
           </header>
@@ -194,13 +219,13 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
                       label={
                         question.correctPercent === null
                           ? 'No answers yet'
-                          : `${question.correctPercent}% right of ${question.answered} answers`
+                          : `${question.correctPercent}% correct of ${question.answered} answers`
                       }
                     />
                     <p className="mt-0.5 text-sm text-graphite-soft" aria-hidden="true">
                       {question.correctPercent === null
                         ? 'No answers yet'
-                        : `${question.correctPercent}% right, ${question.correct} of ${question.answered}`}
+                        : `${question.correctPercent}% correct, ${question.correct} of ${question.answered}`}
                     </p>
                   </div>
                   <AnswerTally question={question} />
@@ -209,7 +234,7 @@ export function Results({ quizId, live }: { quizId: string; live: boolean }) {
             </ol>
           ) : (
             <p className="px-5 py-6 text-graphite-soft sm:px-8">
-              No answers yet. Each question’s share of right answers appears here as sheets come in.
+              No answers yet. Each question’s share of correct answers appears here as sheets come in.
             </p>
           )}
         </section>
@@ -324,7 +349,7 @@ const MarkStrip = memo(function MarkStrip({ marks }: { marks: AttemptResult['mar
     <span
       className="flex flex-wrap gap-1"
       role="img"
-      aria-label={`${right} right, ${wrong} wrong, ${marks.length - right - wrong} blank`}
+      aria-label={`${right} correct, ${wrong} wrong, ${marks.length - right - wrong} blank`}
     >
       {marks.map((mark, index) => (
         <span
@@ -343,3 +368,18 @@ const MarkStrip = memo(function MarkStrip({ marks }: { marks: AttemptResult['mar
     </span>
   );
 });
+
+/**
+ * Hands a downloaded text to the browser as a file. The object URL is freed once the download has
+ * surely started: some browsers still read it after click() returns.
+ */
+function saveFile(text: string, filename: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

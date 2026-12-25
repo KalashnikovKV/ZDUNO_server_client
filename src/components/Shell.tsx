@@ -29,7 +29,9 @@ export function Shell() {
           <Link to="/quizzes" className="pb-1" aria-label={`ZDUNO, ${me?.company.name ?? ''}, all quizzes`}>
             <Logo className="text-[1.75rem]" />
           </Link>
-          <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 pb-1 sm:max-w-md">
+          {/* On a phone the company and organizer get a row of their own under the logo, and on a
+              tablet the tabs move to the next row, so neither name is cut to a few letters. */}
+          <dl className="order-1 grid min-w-0 flex-1 basis-full grid-cols-2 gap-x-4 pb-1 sm:order-none sm:basis-0 sm:max-w-md">
             <div className="shell-field">
               <dt className="shell-field-label">Company</dt>
               <dd className="shell-field-value">{me?.company.name}</dd>
@@ -39,7 +41,7 @@ export function Shell() {
               <dd className="shell-field-value">{me?.user.name}</dd>
             </div>
           </dl>
-          <div className="ml-auto flex items-center pb-1 md:order-last">
+          <div className="ml-auto flex items-center pb-1 lg:order-last">
             <button
               type="button"
               className="btn btn-quiet"
@@ -54,7 +56,7 @@ export function Shell() {
           <nav
             aria-label="Main"
             // Below 360 px wide (a 320 px phone) the four tabs are narrower so that Account still fits.
-            className="order-last flex w-full gap-0 overflow-x-auto min-[360px]:gap-1 md:order-none md:w-auto"
+            className="order-last flex w-full gap-0 overflow-x-auto min-[360px]:gap-1 lg:order-none lg:w-auto"
           >
             {NAV.map((item) => (
               <NavLink

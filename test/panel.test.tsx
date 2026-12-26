@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, type AttemptSheet, type Profile, type QuizDetail, type QuizResults } from '../src/api/api';
 import { storedMode } from '../src/lib/mode';
 import { routes } from '../src/routes';
@@ -195,12 +195,24 @@ describe('the quiz list', () => {
     });
     renderAt('/quizzes');
     const table = await screen.findByRole('table', { name: 'Quizzes of your company' });
+    // The live quiz stands above the list, with its code and the ways to go on, and not in it again.
+    const live = screen.getByRole('region', { name: 'Fire safety drill' });
+    expect(within(live).getByText('Live now, 11 people joined')).toBeInTheDocument();
+    expect(within(live).getByRole('img', { name: 'Code A B 3 X 9 K' })).toBeInTheDocument();
+    expect(within(live).getByRole('link', { name: 'See results' })).toHaveAttribute(
+      'href',
+      `/quizzes/${QUIZ_ID}`,
+    );
+    expect(within(live).getByRole('link', { name: 'Presenter screen' })).toHaveAttribute(
+      'href',
+      `/quizzes/${QUIZ_ID}/present`,
+    );
     const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows[0]).toHaveTextContent('Fire safety drill');
-    expect(rows[0]).toHaveTextContent('AB3X9K');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('GDPR basics');
     // On a phone the participants column is hidden and the count sits under the title.
-    expect(within(rows[0]!).getByText(', 11 participants')).toBeInTheDocument();
-    expect(within(rows[1]!).getByText(', 1 participant')).toBeInTheDocument();
+    expect(within(rows[0]!).getByText(', 1 participant')).toBeInTheDocument();
+    expect(within(rows[0]!).getByRole('link', { name: 'Edit GDPR basics' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('radio', { name: 'Closed' }));
     expect(await screen.findByRole('heading', { name: 'No quizzes with this status' })).toBeInTheDocument();
@@ -230,8 +242,9 @@ describe('finding a quiz in the list', () => {
     // The table is rebuilt when a search finds nothing on the way, so look it up each time.
     const titles = () =>
       within(screen.getByRole('table', { name: 'Quizzes of your company' }))
-        .queryAllByRole('link')
-        .map((link) => link.textContent);
+        .queryAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('link')[0]!.textContent);
     const search = screen.getByRole('searchbox', { name: 'Find a quiz' });
 
     await userEvent.type(search, 'fri');
@@ -355,7 +368,14 @@ describe('editing a draft', () => {
     renderAt(`/quizzes/${QUIZ_ID}`);
     const prompts = () =>
       screen.getAllByPlaceholderText('Write the question').map((p) => (p as HTMLTextAreaElement).value);
-    await screen.findByRole('listitem', { name: 'Question 3' });
+    await screen.findByRole('listitem', { name: 'Question 1' });
+    // One question is open at a time; the list beside it opens another.
+    const openQuestion = (name: string) =>
+      userEvent.click(
+        within(screen.getByRole('navigation', { name: 'Questions of the quiz' })).getByRole('button', {
+          name,
+        }),
+      );
 
     await userEvent.click(screen.getByRole('button', { name: 'Move question 1 down' }));
     expect(prompts()).toEqual(['Beta?', 'Alpha?', 'Gamma?']);
@@ -367,8 +387,11 @@ describe('editing a draft', () => {
     // At the bottom Down is disabled, so focus stays on the question with its Up button.
     expect(screen.getByRole('button', { name: 'Move question 3 up' })).toHaveFocus();
 
+    await openQuestion('2 Gamma?');
     await userEvent.click(screen.getByRole('button', { name: 'Delete question 2' }));
     expect(prompts()).toEqual(['Beta?', 'Alpha?']);
+    // The next question opens in place of the deleted one.
+    expect(screen.getByRole('textbox', { name: 'Question 2' })).toHaveValue('Alpha?');
     expect(screen.getByText('Question 2 deleted: “Gamma?”.')).toBeInTheDocument();
     // Focus waits on Undo, beside the report of the deletion: Enter brings the question back.
     expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
@@ -377,6 +400,7 @@ describe('editing a draft', () => {
     expect(screen.getByRole('textbox', { name: 'Question 2' })).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
 
+    await openQuestion('1 Beta?');
     await userEvent.click(screen.getByRole('button', { name: 'Duplicate question 1' }));
     expect(prompts()).toEqual(['Beta?', 'Beta?', 'Gamma?', 'Alpha?']);
     expect(screen.getByRole('textbox', { name: 'Question 2' })).toHaveFocus();
@@ -399,7 +423,7 @@ describe('editing a draft', () => {
       [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, quiz({ questions: full })),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
-    await screen.findByRole('listitem', { name: 'Question 100' });
+    await screen.findByRole('button', { name: '100 Question 100?' });
     expect(screen.getByRole('button', { name: 'Duplicate question 1' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Delete question 1' }));
     expect(screen.getByRole('button', { name: 'Duplicate question 1' })).toBeEnabled();
@@ -475,11 +499,9 @@ describe('editing a draft', () => {
     expect(problems).toHaveTextContent('Write the question.');
     expect(problems).toHaveFocus();
     expect(screen.getByText(/Finish 1 question first/)).toBeInTheDocument();
-    // The office box beside the editor counts the unfinished question in red pen.
-    const office = within(screen.getByRole('table', { name: 'For office use' })).getAllByRole('cell');
-    expect(office.map((td) => td.textContent)).toEqual(['1', '1', '1']);
-    expect(office[0]).toHaveAttribute('data-main');
-    expect(office[2]).toHaveAttribute('data-flag');
+    // The line under the title and the list of questions say it too.
+    expect(screen.getByText('1 question, 1 point, 1 unfinished')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1 New question Not finished' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(calls.some((c) => c.method !== 'GET')).toBe(false);
 
@@ -515,9 +537,8 @@ describe('editing a draft', () => {
       const bar = sheet.querySelector('[data-action-bar]');
       expect(bar).toHaveClass('sticky', '[@media(max-height:500px)]:static');
       expect(bar?.className).toContain('group-has-[textarea:focus,input:focus]/editor:static');
-      const side = screen.getByRole('complementary', { name: 'Save and publish' });
-      expect(within(side).queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
-      expect(within(side).getByRole('button', { name: 'Delete draft' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Publish' })).toHaveLength(1);
+      expect(screen.getByRole('button', { name: 'Delete draft' })).toBeInTheDocument();
     } finally {
       window.matchMedia = original;
     }
@@ -561,6 +582,7 @@ describe('editing a draft', () => {
       },
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
+    await openSettings();
     const mark = await screen.findByRole('combobox', { name: 'Pass mark' });
     expect(mark).toHaveAccessibleDescription('No pass mark: participants see only their score.');
     await userEvent.selectOptions(mark, '80%');
@@ -687,7 +709,11 @@ describe('editing a draft', () => {
     await userEvent.type(within(first).getByLabelText('Question 1'), ' really');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await screen.findByText('Add at least one accepted answer.');
+    // The question with the problem opens by itself, and its problems take focus.
+    expect(screen.getByRole('listitem', { name: 'Question 2' })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
 
+    await userEvent.click(screen.getByRole('button', { name: /^1 First/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete question 1' }));
     const only = screen.getByRole('listitem', { name: 'Question 1' });
     expect(within(only).getByLabelText('Question 1')).toHaveValue('Second?');
@@ -751,6 +777,11 @@ describe('editing a draft', () => {
     expect(screen.queryByRole('dialog', { name: 'Leave without saving?' })).not.toBeInTheDocument();
   });
 });
+
+/** The settings of a draft that has questions are folded; a line beside the button sums them up. */
+async function openSettings() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+}
 
 function liveResults(): QuizResults {
   return {
@@ -909,8 +940,8 @@ describe('a live quiz', () => {
     );
     // Dark modules on a light ground whatever the mode: cameras do not read inverted codes.
     const qr = screen.getByRole('img', { name: 'QR code for quiz.test/q/AB3X9K' });
-    expect(qr.querySelector('rect')).toHaveAttribute('fill', '#fbfcf9');
-    expect(qr.querySelector('path')).toHaveAttribute('fill', '#1d1f23');
+    expect(qr.querySelector('rect')).toHaveAttribute('fill', '#ffffff');
+    expect(qr.querySelector('path')).toHaveAttribute('fill', '#1f2742');
 
     const table = await screen.findByRole('table', { name: /ranked/ });
     const rows = within(table).getAllByRole('row').slice(1);
@@ -923,23 +954,14 @@ describe('a live quiz', () => {
     const nameCell = (row: HTMLElement) => within(row).getByRole('link').closest('td')!;
     expect(within(nameCell(rows[0]!)).getByText('Handed in')).toHaveClass('md:hidden');
     expect(within(nameCell(rows[1]!)).getByText('Answering')).toHaveClass('md:hidden');
-    expect(within(rows[1]!).getByRole('img', { name: '0 correct, 1 wrong, 1 blank' })).toBeInTheDocument();
+    expect(
+      within(rows[1]!).getByRole('img', { name: '0 correct, 1 not correct, 1 blank' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '50% correct of 2 answers' })).toBeInTheDocument();
     expect(screen.getByText('50% correct, 1 of 2')).toBeInTheDocument();
-    // The timing mark in the first cell is filled once a sheet is handed in, tinted while answering.
-    const mark = (row: HTMLElement) => within(row).getAllByRole('cell')[0]!.querySelector('.timing-mark');
-    expect(mark(rows[0]!)).toHaveAttribute('data-filled');
-    expect(mark(rows[1]!)).not.toHaveAttribute('data-filled');
-    // The totals sit in a "For office use" box: each figure under its printed label, the average first.
-    const office = screen.getByRole('table', { name: 'For office use' });
-    expect(
-      within(office)
-        .getAllByRole('columnheader')
-        .map((th) => th.textContent),
-    ).toEqual(['Average', 'Joined', 'Handed in', 'Best score']);
-    const figures = within(office).getAllByRole('cell');
-    expect(figures.map((td) => td.textContent)).toEqual(['100%', '2', '1', '2 of 2']);
-    expect(figures[0]).toHaveAttribute('data-main');
+    // The heading carries the totals, the figure under it the best score.
+    expect(screen.getByRole('heading', { name: '1 of 2 handed in, 100% on average' })).toBeInTheDocument();
+    expect(screen.getByText('Best score').closest('div')).toHaveTextContent('Best score2 of 2');
     expect(screen.getByRole('button', { name: 'Download CSV' })).toBeEnabled();
 
     // Three dialogs live on this page; each is named by its own title.
@@ -1084,7 +1106,7 @@ describe('one participant’s sheet', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Bea’s sheet' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/quizzes/${QUIZ_ID}/sheets/a1`);
-    expect(screen.getByText(/Fire safety drill · handed in after 41 s/)).toBeInTheDocument();
+    expect(screen.getByText(/Fire safety drill, handed in after 41 s/)).toBeInTheDocument();
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
     // "Correct", the word the results use for a right answer.
     const figures = screen.getByText('Score', { selector: 'dt' }).closest('dl')!;
@@ -1098,9 +1120,12 @@ describe('one participant’s sheet', () => {
     const [first, second, third] = [
       ...screen.getByRole('list', { name: 'Answers' }).children,
     ] as HTMLElement[];
-    expect(within(first!).getByText('Wrong, 0 points')).toBeInTheDocument();
-    expect(within(first!).getByText(/The stairs/).textContent).toBe('The stairs, correct answer');
-    expect(within(first!).getByText(/The lift/).textContent).toBe('The lift, marked');
+    expect(within(first!).getByText('Not correct, 0 points')).toBeInTheDocument();
+    expect(
+      within(first!)
+        .getAllByRole('listitem')
+        .map((option) => option.textContent),
+    ).toEqual(['AThe stairs, correct answer', 'BThe lift, marked']);
     expect(within(second!).getByText('Correct, 2 points')).toBeInTheDocument();
     expect(within(second!).getByText('112')).toBeInTheDocument();
     expect(within(second!).getByText('112 / 1-1-2')).toBeInTheDocument();
@@ -1110,7 +1135,7 @@ describe('one participant’s sheet', () => {
     expect(router.state.location.pathname).toBe(`/quizzes/${QUIZ_ID}`);
   });
 
-  it('is checked like a paper test: numbers in the margin, pen marks hidden, meaning in text', async () => {
+  it('marks each answer with a sign for the eye and words for everyone', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, ME),
       [`GET /api/quizzes/${QUIZ_ID}/attempts/a1`]: () => json(200, beaSheet()),
@@ -1119,41 +1144,18 @@ describe('one participant’s sheet', () => {
     const list = await screen.findByRole('list', { name: 'Answers' });
     const [first, second, third] = [...list.children] as HTMLElement[];
 
-    // Printed numbers "01." behind the margin rule; a screen reader hears "Question 1".
-    expect(list.parentElement).toHaveClass('sheet-gutter');
-    expect(within(first!).getByText('01.')).toHaveAttribute('aria-hidden', 'true');
-    expect(within(first!).getByText('Question 1')).toHaveClass('sr-only');
-    expect(within(third!).getByText('03.')).toBeInTheDocument();
-
-    // Every pen mark is decorative: no image roles, the verdict is text.
+    expect(within(first!).getByRole('heading', { name: '1. Exit?' })).toBeInTheDocument();
+    // The signs are decorative: no image roles, the verdict is text.
     expect(within(list).queryAllByRole('img')).toHaveLength(0);
-    for (const svg of list.querySelectorAll('svg')) expect(svg).toHaveAttribute('aria-hidden', 'true');
-
-    // A tick or cross in each margin; a bracket only beside the wrong answer.
     for (const row of [first!, second!, third!])
-      expect(row.querySelectorAll(':scope > div:first-child svg')).toHaveLength(1);
-    expect(first!.querySelectorAll('[data-mark="bracket"]')).toHaveLength(1);
-    expect(second!.querySelector('[data-mark="bracket"]')).toBeNull();
-    expect(third!.querySelector('[data-mark="bracket"]')).toBeNull();
-
-    // The key is underlined in pen, the participant's wrong choice is not.
-    expect(
-      within(first!)
-        .getByText(/The stairs/)
-        .querySelector('[data-mark="underline"]'),
-    ).not.toBeNull();
-    expect(
-      within(first!)
-        .getByText(/The lift/)
-        .querySelector('[data-mark="underline"]'),
-    ).toBeNull();
-    expect(within(second!).getByText('112 / 1-1-2').querySelector('[data-mark="underline"]')).not.toBeNull();
-
-    // The grader's sign-off with the total at the foot of the sheet.
-    const signOff = list.parentElement!.querySelector('footer')!;
-    expect(within(signOff).getByText(/^Total: 2 of 2 points/)).toHaveClass('sr-only');
-    expect(within(signOff).getByText('2/2')).toHaveAttribute('aria-hidden', 'true');
-    expect(within(signOff).getByText('Total, checked against the key')).toBeInTheDocument();
+      expect(row.querySelectorAll(':scope > [aria-hidden="true"]:first-child > *')).toHaveLength(1);
+    // "Correct answer" is written out beside the right option only, not told by colour.
+    expect(within(first!).getAllByText('correct answer')).toHaveLength(1);
+    expect(within(first!).getByText('correct answer').closest('li')).toHaveTextContent('The stairs');
+    // What the person chose stays filled in.
+    expect(within(first!).getByText('The lift').closest('li')!.querySelector('.bubble')).toHaveAttribute(
+      'data-marked',
+    );
   });
 
   it('says when the time ran out or the quiz closed, as the server recorded it', async () => {
@@ -1172,7 +1174,7 @@ describe('one participant’s sheet', () => {
     // Once in the status column, once under the name for phones (where that column is hidden).
     expect(within(bea).getAllByText('Time is up')).toHaveLength(2);
     await userEvent.click(within(bea).getByRole('link', { name: 'Open Bea’s sheet' }));
-    expect(await screen.findByText(/Fire safety drill · quiz closed after 41 s/)).toBeInTheDocument();
+    expect(await screen.findByText(/Fire safety drill, quiz closed after 41 s/)).toBeInTheDocument();
   });
 
   it('does not grade a sheet that is still being answered', async () => {
@@ -1186,10 +1188,8 @@ describe('one participant’s sheet', () => {
     expect(await screen.findByText(/still answering, 41 s so far/)).toBeInTheDocument();
     expect(screen.getByText('Not answered yet')).toBeInTheDocument();
     expect(screen.queryByText('No answer')).not.toBeInTheDocument();
-    // Answers already marked keep their grade; the sheet is not signed off yet.
-    expect(screen.getByText('Wrong, 0 points')).toBeInTheDocument();
-    expect(screen.getByText(/Not checked yet/)).toBeInTheDocument();
-    expect(screen.queryByText(/^Total:/)).not.toBeInTheDocument();
+    // Answers already marked keep their grade.
+    expect(screen.getByText('Not correct, 0 points')).toBeInTheDocument();
   });
 
   it('says so when the sheet is gone', async () => {
@@ -1304,14 +1304,13 @@ describe('the presenter screen', () => {
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
     });
     renderAt(`/quizzes/${QUIZ_ID}/present`);
-    const top = await screen.findByRole('table', { name: 'Top scores' });
+    const top = await screen.findByRole('region', { name: 'Top scores' });
     expect(
       within(top)
-        .getAllByRole('row')
-        .slice(1)
+        .getAllByRole('listitem')
         .map((row) => row.textContent),
-    ).toEqual(['1Bea1/2']);
-    expect(screen.getByRole('status')).toHaveTextContent('2 people joined');
+    ).toEqual(['Bea1 of 2']);
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 2 handed in');
   });
 
   it('stops showing the code once the quiz is closed elsewhere', async () => {
@@ -1380,7 +1379,7 @@ describe('removing a sheet from the results', () => {
       const nameCell = within(table).getByRole('link', { name: 'Open Pat’s sheet' }).closest('td')!;
       expect(within(nameCell).getByRole('button', { name: 'Remove Pat’s sheet' })).toBeInTheDocument();
       expect(within(table).getAllByRole('button', { name: 'Remove Pat’s sheet' })).toHaveLength(1);
-      expect(within(nameCell).getByText('· 12 s')).toHaveClass('sm:hidden');
+      expect(within(nameCell).getByText(', 12 s')).toHaveClass('sm:hidden');
       // The columns that would not fit are hidden below their breakpoint.
       expect(within(table).getByRole('columnheader', { name: 'Time' })).toHaveClass(
         'hidden',
@@ -1440,7 +1439,7 @@ describe('removing a sheet from the results', () => {
 
     expect(await screen.findByText(/Could not refresh the results/)).toBeInTheDocument();
     expect(screen.getByRole('table', { name: /ranked/ })).toBeInTheDocument();
-    expect(screen.getByText('Question by question')).toBeInTheDocument();
+    expect(screen.getByText('Hardest questions first')).toBeInTheDocument();
   });
 
   it('offers nothing to remove to an editor', async () => {
@@ -1454,7 +1453,7 @@ describe('removing a sheet from the results', () => {
     expect(screen.queryByRole('button', { name: /sheet$/ })).not.toBeInTheDocument();
   });
 
-  it('shows blank rows to the eye and a calm line to everyone when nobody has joined', async () => {
+  it('says calmly that nobody has joined, without empty totals', async () => {
     const results = liveResults();
     results.attempts = [];
     results.summary = {
@@ -1472,13 +1471,9 @@ describe('removing a sheet from the results', () => {
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
-    const line = await screen.findByText(/No sheets yet\. Share the code/);
+    await screen.findByText(/Nobody has joined yet\. Share the code/);
     expect(screen.queryByRole('table', { name: /ranked/ })).not.toBeInTheDocument();
-    const ghosts = line.parentElement!.querySelector('.ghost-rows');
-    expect(ghosts).toHaveAttribute('aria-hidden', 'true');
-    expect(ghosts!.children).toHaveLength(3);
-    const office = within(screen.getByRole('table', { name: 'For office use' })).getAllByRole('cell');
-    expect(office.map((td) => td.textContent)).toEqual(['—', '0', '0', '—']);
+    expect(screen.queryByText('Best score')).not.toBeInTheDocument();
   });
 });
 
@@ -1724,7 +1719,7 @@ describe('how long answer sheets are kept', () => {
   });
 });
 
-describe('the company’s sheet colour', () => {
+describe('the company’s colour', () => {
   afterEach(() => {
     delete document.documentElement.dataset.theme;
   });
@@ -1742,14 +1737,16 @@ describe('the company’s sheet colour', () => {
       'GET /api/quizzes': () => json(200, []),
     });
     const router = renderAt('/account');
-    const colours = await screen.findByRole('radiogroup', { name: 'Sheet colour' });
-    expect(colours).toHaveAccessibleDescription('Participants see their sheets in this colour too.');
-    expect(within(colours).getByRole('radio', { name: 'Form green' })).toBeChecked();
+    const colours = await screen.findByRole('radiogroup', { name: 'Company colour' });
+    expect(colours).toHaveAccessibleDescription(
+      'Participants see their screens in this colour, and so does everybody at the projector.',
+    );
+    expect(within(colours).getByRole('radio', { name: 'Yellow' })).toBeChecked();
     expect(html).not.toHaveAttribute('data-theme');
     expect(screen.getByRole('button', { name: 'Save colour' })).toBeDisabled();
 
     // Trying a colour shows it at once; leaving without saving goes back to the company's.
-    await userEvent.click(within(colours).getByRole('radio', { name: 'Plum' }));
+    await userEvent.click(within(colours).getByRole('radio', { name: 'Lilac' }));
     expect(html).toHaveAttribute('data-theme', 'plum');
     await act(() => router.navigate('/quizzes'));
     await screen.findByRole('heading', { name: 'Quizzes' });
@@ -1757,10 +1754,10 @@ describe('the company’s sheet colour', () => {
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
 
     await act(() => router.navigate('/account'));
-    await userEvent.click(await screen.findByRole('radio', { name: 'Ink blue' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Sky' }));
     expect(html).toHaveAttribute('data-theme', 'ink');
     await userEvent.click(screen.getByRole('button', { name: 'Save colour' }));
-    expect(await screen.findByText(/Saved\. New sheets/)).toBeInTheDocument();
+    expect(await screen.findByText(/Saved\. The participants’ screens/)).toBeInTheDocument();
     const patch = calls.find((c) => c.method === 'PATCH')!;
     expect(await patch.json()).toEqual({ theme: 'ink' });
 
@@ -1780,9 +1777,9 @@ describe('the company’s sheet colour', () => {
       'GET /api/auth/sessions': () => json(200, { otherDevices: 0 }),
     });
     renderAt('/account');
-    const colours = await screen.findByRole('radiogroup', { name: 'Sheet colour' });
+    const colours = await screen.findByRole('radiogroup', { name: 'Company colour' });
     expect(html).toHaveAttribute('data-theme', 'plum');
-    expect(within(colours).getByRole('radio', { name: 'Plum' })).toBeChecked();
+    expect(within(colours).getByRole('radio', { name: 'Lilac' })).toBeChecked();
     for (const radio of within(colours).getAllByRole('radio')) expect(radio).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Save colour' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Company name')).not.toBeInTheDocument();
@@ -1793,14 +1790,14 @@ describe('the company’s sheet colour', () => {
     ).toBeInTheDocument();
   });
 
-  it('prints the presenter screen in the company ink', async () => {
+  it('shows the presenter screen in the company colour', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, { ...ME, company: { ...ME.company, theme: 'slate' } }),
       [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
     });
     renderAt(`/quizzes/${QUIZ_ID}/present`);
-    await screen.findByRole('table', { name: 'Top scores' });
+    await screen.findByRole('region', { name: 'Top scores' });
     expect(html).toHaveAttribute('data-theme', 'slate');
   });
 
@@ -2032,7 +2029,7 @@ describe('quiz actions on the live page', () => {
     routes();
     renderAt(`/quizzes/${QUIZ_ID}`);
     expect(await screen.findByRole('link', { name: 'Open presenter screen' })).toHaveAccessibleDescription(
-      /for a projector/,
+      /for a projector/i,
     );
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -2066,8 +2063,8 @@ describe('the presenter screen for a first-time organizer', () => {
       },
     });
     renderAt(`/quizzes/${QUIZ_ID}/present`);
-    expect(await screen.findByText('1 question · 3 min')).toBeInTheDocument();
-    expect(screen.getByText(/at their own pace: there is no start to wait for/)).toBeInTheDocument();
+    expect(await screen.findByText(/^1 question, 3 min\./)).toBeInTheDocument();
+    expect(screen.getByText(/Everyone answers at their own pace/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close quiz' }));
     const dialog = screen.getByRole('dialog', { name: 'Close this quiz?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close quiz' }));
@@ -2077,7 +2074,7 @@ describe('the presenter screen for a first-time organizer', () => {
 });
 
 describe('results before anyone handed in', () => {
-  it('shows a dash for the pass rate', async () => {
+  it('shows no pass rate yet', async () => {
     const results = liveResults();
     results.quiz.passPercent = 80;
     results.summary = { ...results.summary, finished: 0, passed: 0, averagePercent: null, bestScore: null };
@@ -2087,11 +2084,8 @@ describe('results before anyone handed in', () => {
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
-    // The pass rate sits in the "For office use" box, its figure under its label.
-    const passed = await screen.findByRole('columnheader', { name: 'Passed (80%)' });
-    const office = screen.getByRole('table', { name: 'For office use' });
-    const column = within(office).getAllByRole('columnheader').indexOf(passed);
-    expect(within(office).getAllByRole('cell')[column]).toHaveTextContent('—');
+    expect(await screen.findByRole('heading', { name: /handed in$/ })).toBeInTheDocument();
+    expect(screen.queryByText(/^Passed/)).not.toBeInTheDocument();
     expect(screen.queryByText('0 of 0')).not.toBeInTheDocument();
     // Names wrap between words, never inside one.
     const name = screen.getByRole('link', { name: 'Open Bea’s sheet' }).closest('td')!;
@@ -2508,7 +2502,7 @@ describe('managing the team', () => {
 });
 
 describe('a new organizer’s first steps', () => {
-  it('offers templates before a blank sheet and says the time limit is for the whole quiz', async () => {
+  it('offers templates before an empty quiz and says the time limit is for the whole quiz', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, ME),
       'GET /api/templates': () =>
@@ -2527,39 +2521,40 @@ describe('a new organizer’s first steps', () => {
     });
     renderAt('/quizzes/new');
     const use = await screen.findByRole('button', { name: 'Use template Fire safety' });
-    const blank = screen.getByRole('heading', { name: 'Or start from a blank sheet' });
+    const blank = screen.getByRole('heading', { name: 'Or start from an empty quiz' });
     expect(use.compareDocumentPosition(blank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByLabelText('Time limit for the whole quiz')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Show questions of Fire safety' })).toBeInTheDocument();
   });
 
-  it('prints the default green swatch with the form ink, not a fixed colour', async () => {
+  it('shows each colour in a swatch of its own', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, ME),
       'GET /api/auth/sessions': () => json(200, { otherDevices: 0 }),
     });
     renderAt('/account');
-    await screen.findByRole('radio', { name: 'Form green' });
-    // The colour proof prints in the form ink of its own data-theme (shell.css), green included.
+    await screen.findByRole('radio', { name: 'Yellow' });
+    // The swatch takes the colour from its own data-theme, the default included.
     const swatch = document.querySelector('[data-theme="form"]');
     expect(swatch).toHaveClass('proof');
-    expect(swatch?.className).not.toMatch(/#2f7d55/i);
   });
 });
 
 describe('empty, loading and missing states', () => {
-  it('prints an empty list as blank rows with a calm line', async () => {
+  it('offers the first quiz instead of an empty list', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, ME),
       'GET /api/quizzes': () => json(200, []),
     });
-    const { container } = render(
+    render(
       <Provider store={makeStore()}>
         <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/quizzes'] })} />
       </Provider>,
     );
-    expect(await screen.findByRole('heading', { name: 'No quizzes on file.' })).toBeInTheDocument();
-    expect(container.querySelector('.blank-rows')).not.toBeNull();
+    expect(await screen.findByRole('heading', { name: 'No quizzes yet' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Make the first quiz' })).toHaveAttribute('href', '/quizzes/new');
+    // No filters or search over a list that does not exist yet.
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });
 
   it('announces loading once through a status region', async () => {
@@ -2569,14 +2564,14 @@ describe('empty, loading and missing states', () => {
     });
     renderAt('/quizzes');
     await waitFor(() =>
-      expect(screen.getAllByRole('status').some((el) => el.classList.contains('loading-rows'))).toBe(true),
+      expect(screen.getAllByRole('status').some((el) => el.classList.contains('loading-dots'))).toBe(true),
     );
   });
 
   it('points an unknown address back to the quiz list', async () => {
     mockApi({ 'GET /api/auth/me': () => json(200, ME) });
     renderAt('/nowhere');
-    expect(await screen.findByRole('heading', { name: 'No form at this address.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nothing at this address' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to all quizzes' })).toHaveAttribute('href', '/quizzes');
   });
 });
@@ -2645,6 +2640,7 @@ describe('when people see their marks', () => {
   it('keeps the marks back until the quiz closes once a first pass mark is set, and says so', async () => {
     const calls = mockApi(draftServer(oneQuestionDraft()));
     renderAt(`/quizzes/${QUIZ_ID}`);
+    await openSettings();
     const marks = await screen.findByRole('group', { name: 'When people see their marks' });
     const instant = within(marks).getByRole('radio', { name: 'After each answer' });
     const onHandIn = within(marks).getByRole('radio', { name: 'Score only, when they hand in' });
@@ -2677,6 +2673,7 @@ describe('when people see their marks', () => {
   it('keeps the organizer’s own choice and warns before publishing a test that gives answers away', async () => {
     mockApi(draftServer(oneQuestionDraft()));
     renderAt(`/quizzes/${QUIZ_ID}`);
+    await openSettings();
     const marks = await screen.findByRole('group', { name: 'When people see their marks' });
     await userEvent.click(within(marks).getByRole('radio', { name: 'Everything after you close the quiz' }));
     await userEvent.click(within(marks).getByRole('radio', { name: 'After each answer' }));
@@ -2698,6 +2695,7 @@ describe('when people see their marks', () => {
   it('leaves a quiz that already had a pass mark as it was', async () => {
     mockApi(draftServer(oneQuestionDraft({ passPercent: 80 })));
     renderAt(`/quizzes/${QUIZ_ID}`);
+    await openSettings();
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Pass mark' }), '90%');
     expect(screen.getByRole('radio', { name: 'After each answer' })).toBeChecked();
     await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
@@ -2748,6 +2746,7 @@ describe('asking for an ID as well as the name', () => {
   it('asks for a label, explains an empty one in its own words and saves it', async () => {
     const calls = mockApi(draftServer(oneQuestionDraft()));
     renderAt(`/quizzes/${QUIZ_ID}`);
+    await openSettings();
     const ask = await screen.findByRole('checkbox', { name: 'Ask for an ID as well as the name' });
     expect(screen.getByRole('group', { name: 'Who is answering' })).toContainElement(ask);
     expect(screen.queryByLabelText('Label for the ID field')).not.toBeInTheDocument();
@@ -2785,6 +2784,7 @@ describe('asking for an ID as well as the name', () => {
         }),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
+    await openSettings();
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Ask for an ID as well as the name' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     const label = screen.getByLabelText('Label for the ID field');
@@ -2845,7 +2845,7 @@ describe('asking for an ID as well as the name', () => {
       await screen.findByText(
         (_, element) =>
           element?.tagName === 'P' &&
-          element.textContent === 'Employee number: 4411 · 2nd sheet of 2 by this person',
+          element.textContent === 'Employee number: 4411, 2nd sheet of 2 by this person',
       ),
     ).toBeInTheDocument();
     // The sheet carries the label itself: no second request for the quiz.
@@ -2929,7 +2929,7 @@ describe('the activity log', () => {
     expect(screen.getByText('changed the company settings.')).toHaveTextContent(
       'Max changed the company settings.',
     );
-    expect(screen.getByText('Sheet colour: from Form green to Ink blue.')).toBeInTheDocument();
+    expect(screen.getByText('Company colour: from Yellow to Sky.')).toBeInTheDocument();
     expect(screen.getByText('Answer sheets kept: from 365 days to 90 days.')).toBeInTheDocument();
     // An account removed since: the server keeps the name with a null id.
     expect(screen.getByText('removed Bea’s answer sheet from “Fire safety drill”.')).toHaveTextContent(
@@ -3027,5 +3027,70 @@ describe('passwords of other owners', () => {
     );
     // Not a lost owner role: the page keeps the owner's controls.
     expect(screen.getByRole('heading', { name: 'Add a teammate' })).toBeInTheDocument();
+  });
+});
+
+describe('on a wide screen', () => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: !query.includes('reduced-motion'),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+  });
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  it('shows the open question as a participant will see it', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () =>
+        json(
+          200,
+          quiz({
+            questions: [
+              { type: 'text', prompt: 'Number?', points: 1, options: [], answers: ['112'] },
+              {
+                type: 'single',
+                prompt: 'Exit?',
+                points: 2,
+                options: [
+                  { text: 'Stairs', correct: true },
+                  { text: 'Lift', correct: false },
+                ],
+                answers: [],
+              },
+            ],
+          }),
+        ),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    const preview = await screen.findByRole('figure');
+    expect(preview).toHaveTextContent('Number?');
+    // The key is not on the participant's screen.
+    expect(preview).not.toHaveTextContent('112');
+
+    await userEvent.click(screen.getByRole('button', { name: '2 Exit?' }));
+    expect(screen.getByRole('button', { name: '2 Exit?' })).toHaveAttribute('aria-current', 'true');
+    expect(preview).toHaveTextContent('Exit?');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Question 2' }), ' Now');
+    expect(preview).toHaveTextContent('Exit? Now');
+  });
+
+  it('gives each question a column and points at the hardest one', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    const table = await screen.findByRole('table', { name: /ranked/ });
+    expect(within(table).getByRole('columnheader', { name: /^Question ?1$/ })).toHaveClass('bg-highlight');
+    expect(within(table).getAllByRole('img', { name: 'Not correct' }).length).toBeGreaterThan(0);
+    const totals = within(table).getByRole('rowheader', { name: 'Correct answers' }).closest('tr')!;
+    expect(totals).toHaveTextContent('1/2');
   });
 });

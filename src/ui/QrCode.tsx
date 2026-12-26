@@ -10,7 +10,7 @@ interface QrCodeProps {
 /**
  * The QR code drawn as SVG squares from the library's module matrix — no HTML injection.
  * Always dark modules on a light ground, in dark mode too: phone cameras do not read inverted
- * codes. The fills are fixed (the light sheet and deep graphite), not the theme variables.
+ * codes. The fills are fixed (white and the ink), not the theme variables.
  */
 export function QrCode({ value, label, className = '' }: QrCodeProps) {
   const { size, cells } = useMemo(() => {
@@ -30,8 +30,8 @@ export function QrCode({ value, label, className = '' }: QrCodeProps) {
       className={className}
       shapeRendering="crispEdges"
     >
-      <rect x="-2" y="-2" width={size + 4} height={size + 4} fill="#fbfcf9" />
-      <path d={cells.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')} fill="#1d1f23" />
+      <rect x="-2" y="-2" width={size + 4} height={size + 4} fill="#ffffff" />
+      <path d={cells.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')} fill="#1f2742" />
     </svg>
   );
 }

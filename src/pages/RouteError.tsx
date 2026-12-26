@@ -4,12 +4,10 @@
  */
 export function RouteError() {
   return (
-    <main className="grid min-h-dvh place-items-center bg-desk p-4">
-      <section className="sheet w-full max-w-md px-6 py-8 sm:px-8" aria-labelledby="route-error-title">
-        <h1 id="route-error-title" className="text-[2rem]">
-          This page did not open
-        </h1>
-        <p className="mt-2 text-graphite-soft">
+    <main className="entry stage">
+      <section className="entry-column" aria-labelledby="route-error-title">
+        <h1 id="route-error-title">This page did not open</h1>
+        <p className="mt-3 text-lg">
           Something went wrong while showing it. Reload the page; if it happens again, start from the quiz
           list.
         </p>

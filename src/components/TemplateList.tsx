@@ -28,7 +28,7 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
 
   if (error) {
     return (
-      <p role="alert" className="notice m-5 sm:m-8" data-tone="error">
+      <p role="alert" className="notice mt-5" data-tone="error">
         {errorMessage(error)}
       </p>
     );
@@ -38,27 +38,27 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
   return (
     <>
       {creating.error ? (
-        <p role="alert" className="notice mx-5 mt-5 sm:mx-8" data-tone="error">
+        <p role="alert" className="notice mt-5" data-tone="error">
           {errorMessage(creating.error)}
         </p>
       ) : null}
-      <ul className="band-rows">
+      <ul>
         {templates.map((template) => (
-          <li key={template.id} className="border-b border-form-line/60 px-5 py-4 sm:px-8">
+          <li key={template.id} className="border-b border-line py-4">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
               <div className="min-w-0 max-w-[60ch]">
                 <Heading className="text-xl">{template.title}</Heading>
-                {template.description ? <p className="text-graphite-soft">{template.description}</p> : null}
-                <p className="label mt-1">
+                {template.description ? <p className="text-ink-soft">{template.description}</p> : null}
+                <p className="mt-1 text-small text-ink-soft">
                   {template.source === 'company' ? 'Saved by your team' : 'Built into ZDUNO'},{' '}
                   {plural(template.questionCount, 'question')}, {duration(template.timeLimitSeconds)}
                   {template.passPercent === null ? '' : `, pass mark ${template.passPercent}%`}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-x-5 gap-y-2 sm:gap-2">
                 <button
                   type="button"
-                  className="btn btn-quiet"
+                  className="btn btn-quiet max-sm:px-0!"
                   aria-expanded={open === template.id}
                   aria-label={`${open === template.id ? 'Hide' : 'Show'} questions of ${template.title}`}
                   onClick={() => setOpen(open === template.id ? null : template.id)}
@@ -68,7 +68,7 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
                 {template.source === 'company' ? (
                   <button
                     type="button"
-                    className="btn btn-quiet row-action"
+                    className="btn btn-quiet max-sm:px-0!"
                     aria-label={`Delete template ${template.title}`}
                     onClick={() => setToDelete(template)}
                   >
@@ -119,7 +119,7 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
 
 function TemplatePreview({ id }: { id: string }) {
   const { data, error, isLoading } = useTemplateQuery(id);
-  if (error) return <p className="mt-3 text-pen">{errorMessage(error)}</p>;
+  if (error) return <p className="mt-3 text-wrong">{errorMessage(error)}</p>;
   if (isLoading || !data) return <Loading className="mt-3" />;
   return <KeyPreview questions={data.questions} className="mt-4" />;
 }

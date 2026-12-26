@@ -9,8 +9,6 @@ export function SetPasswordPage() {
   const { refetch } = useMeQuery();
   return (
     <TitlePage
-      form="Z-2"
-      name="Own password"
       title="Set your own password"
       lead="The password you received works once. Set your own to continue."
     >

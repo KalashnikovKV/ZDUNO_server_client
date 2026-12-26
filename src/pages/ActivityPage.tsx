@@ -34,7 +34,7 @@ export function ActivityPage() {
       {owner ? (
         <ActivityLog meId={me.user.id} />
       ) : (
-        <p className="px-5 py-8 text-graphite-soft sm:px-8">
+        <p className="py-8 text-ink-soft">
           It lists who changed the team or the company, published, closed or deleted quizzes, removed answer
           sheets and downloaded results. Ask an owner if you need to know.
         </p>
@@ -69,7 +69,7 @@ function ActivityLog({ meId }: { meId: string }) {
 
   if (error && !data) {
     return (
-      <p role="alert" className="notice m-5 sm:m-8" data-tone="error">
+      <p role="alert" className="notice mt-5" data-tone="error">
         {refused
           ? 'Another owner has made you an editor, so the activity log is closed to you.'
           : errorMessage(error)}
@@ -79,14 +79,9 @@ function ActivityLog({ meId }: { meId: string }) {
   if (isLoading || !data) return <Loading />;
   if (events.length === 0) {
     return (
-      <div className="px-5 py-12 sm:px-8">
-        <div className="blank-rows" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <h2 className="text-2xl">Nothing on record yet.</h2>
-        <p className="mt-1 max-w-[52ch] text-graphite-soft">{WHAT_IS_LOGGED}</p>
+      <div className="py-12">
+        <h2 className="text-heading">Nothing on record yet.</h2>
+        <p className="mt-1 max-w-[52ch] text-ink-soft">{WHAT_IS_LOGGED}</p>
       </div>
     );
   }
@@ -96,10 +91,10 @@ function ActivityLog({ meId }: { meId: string }) {
     <div ref={listRef}>
       {days.map((day) => (
         <section key={day.key} aria-labelledby={`day-${day.key}`}>
-          <h2 id={`day-${day.key}`} className="label border-b border-form-line px-5 pt-6 pb-1.5 sm:px-8">
+          <h2 id={`day-${day.key}`} className="text-lg font-semibold border-b border-line pt-6 pb-1.5">
             {dayInWords(day.events[0]!.event.at)}
           </h2>
-          <ol className="band-rows">
+          <ol>
             {day.events.map(({ event, index }) => (
               <EventRow key={event.id} event={event} index={index} meId={meId} />
             ))}
@@ -107,11 +102,11 @@ function ActivityLog({ meId }: { meId: string }) {
         </section>
       ))}
       {error ? (
-        <p role="alert" className="notice mx-5 mt-4 sm:mx-8" data-tone="error">
+        <p role="alert" className="notice mt-4" data-tone="error">
           Could not load older entries. {errorMessage(error)}
         </p>
       ) : null}
-      <div className="px-5 py-5 sm:px-8">
+      <div className="py-5">
         {hasNextPage ? (
           <button
             type="button"
@@ -125,7 +120,7 @@ function ActivityLog({ meId }: { meId: string }) {
             {isFetchingNextPage ? 'Loading…' : 'Load older'}
           </button>
         ) : (
-          <p className="text-sm text-graphite-soft">That is everything on record. {WHAT_IS_LOGGED}</p>
+          <p className="text-small text-ink-soft">That is everything on record. {WHAT_IS_LOGGED}</p>
         )}
       </div>
     </div>
@@ -138,9 +133,9 @@ function EventRow({ event, index, meId }: { event: AuditEvent; index: number; me
     <li
       data-index={index}
       tabIndex={-1}
-      className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 border-b border-form-line/60 px-5 py-3 focus-visible:-outline-offset-4 sm:grid-cols-[4rem_minmax(0,1fr)] sm:px-8"
+      className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 border-b border-line px-5 py-3 focus-visible:-outline-offset-4 sm:grid-cols-[4rem_minmax(0,1fr)] sm:px-8"
     >
-      <time dateTime={event.at} className="condensed tabular pt-px text-form-strong">
+      <time dateTime={event.at} className="tabular pt-px text-ink">
         {clockTime(event.at)}
       </time>
       <div className="min-w-0">
@@ -148,7 +143,7 @@ function EventRow({ event, index, meId }: { event: AuditEvent; index: number; me
           <bdi className="font-medium">{actor}</bdi> {what}
         </p>
         {changes.length ? (
-          <ul className="mt-0.5 text-sm text-graphite-soft">
+          <ul className="mt-0.5 text-small text-ink-soft">
             {changes.map((change) => (
               <li key={change}>{change}</li>
             ))}

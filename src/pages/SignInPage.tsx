@@ -26,12 +26,7 @@ export function SignInPage() {
   if (me && !meError) return <Navigate to={safeNext(params.get('next'))} replace />;
 
   return (
-    <TitlePage
-      form="Z-0"
-      name="Organizer sign-in"
-      title="Sign in"
-      lead="Sign in to manage your company’s quizzes."
-    >
+    <TitlePage title="Sign in" lead="Sign in to manage your company’s quizzes.">
       {signedOut ? (
         <p role="status" className="notice mt-6">
           {signedOut === 'temporary'
@@ -81,7 +76,7 @@ export function SignInPage() {
           {isLoading ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-      <p className="mt-6 text-sm text-graphite-soft">
+      <p className="mt-6 text-small text-ink-soft">
         Forgot the password, or a temporary one stopped working after its 7 days? The company owner can reset
         it in Team.
         {options?.allowSignup ? (
@@ -90,7 +85,7 @@ export function SignInPage() {
             New to ZDUNO?{' '}
             <Link
               to="/sign-up"
-              className="font-medium text-form-strong underline underline-offset-2 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+              className="font-medium text-ink underline underline-offset-2 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
             >
               Create a company account
             </Link>

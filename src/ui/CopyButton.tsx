@@ -22,10 +22,10 @@ export function CopyButton({
   }, [state]);
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
+    <span className="inline-flex flex-wrap items-center">
       <button
         type="button"
-        className={`btn btn-secondary ${className}`}
+        className={`btn btn-quiet ${className}`}
         onClick={() => {
           navigator.clipboard.writeText(text).then(
             () => setState('copied'),
@@ -35,7 +35,7 @@ export function CopyButton({
       >
         {label}
       </button>
-      <span role="status" className="text-sm text-graphite-soft">
+      <span role="status" className="text-small text-ink-soft">
         {state === 'copied' ? 'Copied.' : state === 'failed' ? 'Could not copy: select it and copy.' : ''}
       </span>
     </span>

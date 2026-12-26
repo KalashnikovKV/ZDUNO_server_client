@@ -52,13 +52,13 @@ export function TeamPage() {
         }
       >
         {handout ? (
-          <div className="notice mx-5 mt-5 sm:mx-8" role="status">
+          <div className="notice mt-5" role="status">
             <p>
               Give {handout.name} this one-time password. They sign in with {handout.email} and choose their
               own.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <code className="condensed rounded-[4px] border border-form-line bg-sheet px-3 py-1.5 text-xl font-semibold tracking-wide">
+              <code className="rounded-xl border border-line bg-surface px-3 py-1.5 text-xl font-semibold tracking-wide">
                 {handout.password}
               </code>
               <CopyButton text={handout.password} label="Copy password" />
@@ -69,13 +69,13 @@ export function TeamPage() {
           </div>
         ) : null}
         {refused ? (
-          <p role="alert" className="notice mx-5 mt-5 sm:mx-8" data-tone="error">
+          <p role="alert" className="notice mt-5" data-tone="error">
             {owner
               ? refused
               : 'Another owner has made you an editor, so this was not done. Owners add teammates, reset passwords and change roles.'}
           </p>
         ) : rowError ? (
-          <p role="alert" className="notice mx-5 mt-5 sm:mx-8" data-tone="error">
+          <p role="alert" className="notice mt-5" data-tone="error">
             {ownerResetRefused(rowError)
               ? // Someone made them an owner after this page opened; the list is read again.
                 `${resetFor?.name ?? 'This teammate'} is an owner now, and owners change their own password in Account. Make them an editor first if you must reset it.`
@@ -84,31 +84,31 @@ export function TeamPage() {
         ) : null}
 
         {error ? (
-          <p role="alert" className="notice m-5 sm:m-8" data-tone="error">
+          <p role="alert" className="notice mt-5" data-tone="error">
             {errorMessage(error)}
           </p>
         ) : isLoading || !team ? (
           <Loading />
         ) : (
-          <ul className="band-rows mt-4">
+          <ul className="mt-4">
             {team.map((member) => {
               const self = member.id === me?.user.id;
               return (
                 <li
                   key={member.id}
-                  className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-form-line/60 px-5 py-3.5 sm:px-8"
+                  className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line py-3.5"
                 >
                   <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                     <p className="font-medium">
                       {member.name}
-                      {self ? <span className="text-graphite-soft"> (you)</span> : null}
+                      {self ? <span className="text-ink-soft"> (you)</span> : null}
                     </p>
-                    <p className="text-sm break-all text-graphite-soft sm:truncate sm:break-normal">
+                    <p className="text-small break-all text-ink-soft sm:truncate sm:break-normal">
                       {member.email}
                       {member.mustChangePassword ? ', has not set a password yet' : ''}
                     </p>
                     {owner && !self && member.role === 'owner' ? (
-                      <p className="text-sm text-graphite-soft">
+                      <p className="text-small text-ink-soft">
                         Owners change their own password in Account. To reset it, make them an editor first.
                       </p>
                     ) : null}
@@ -135,7 +135,7 @@ export function TeamPage() {
                       {member.role === 'owner' ? null : (
                         <button
                           type="button"
-                          className="btn btn-quiet"
+                          className="btn btn-quiet max-sm:px-0!"
                           onClick={() => {
                             setResetFor(member);
                             void reset(member.id)
@@ -155,16 +155,14 @@ export function TeamPage() {
                       )}
                       <button
                         type="button"
-                        className="btn btn-quiet row-action"
+                        className="btn btn-quiet max-sm:px-0!"
                         onClick={() => setToRemove(member)}
                       >
                         Remove
                       </button>
                     </>
                   ) : (
-                    <span className="condensed font-semibold text-form-strong">
-                      {ROLE_LABEL[member.role]}
-                    </span>
+                    <span className="font-semibold text-ink">{ROLE_LABEL[member.role]}</span>
                   )}
                 </li>
               );
@@ -214,17 +212,17 @@ function AddMember({
     problems[`member-${path}`] ?? errorDetails(error).find((d) => d.path === path)?.message;
 
   return (
-    <section className="sheet" aria-labelledby="add-title">
-      <header className="border-b-2 border-graphite px-5 pb-4 pt-6 sm:px-8">
-        <h2 id="add-title" className="text-[1.75rem]">
+    <section className="mt-12" aria-labelledby="add-title">
+      <header className="pb-4 pt-6">
+        <h2 id="add-title" className="text-heading">
           Add a teammate
         </h2>
-        <p className="text-graphite-soft">
+        <p className="text-ink-soft">
           ZDUNO does not send email: you hand over a one-time password yourself.
         </p>
       </header>
       <form
-        className="grid gap-4 px-5 py-6 sm:px-8 md:grid-cols-[1fr_1fr_9rem_auto] md:items-start"
+        className="grid gap-4 py-6 md:grid-cols-[1fr_1fr_9rem_auto] md:items-start"
         noValidate
         onChange={(event) => {
           clear(event);

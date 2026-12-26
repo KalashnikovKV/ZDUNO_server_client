@@ -20,8 +20,8 @@ export function QuizPage() {
   if (!valid || errorStatus(error) === 404 || errorStatus(error) === 400) {
     return (
       <PageSheet title="Quiz not found">
-        <div className="px-5 py-8 sm:px-8">
-          <p className="text-graphite-soft">It may have been deleted, or it belongs to another company.</p>
+        <div className="py-8">
+          <p className="text-ink-soft">It may have been deleted, or it belongs to another company.</p>
           <Link to="/quizzes" className="btn btn-secondary mt-5">
             All quizzes
           </Link>

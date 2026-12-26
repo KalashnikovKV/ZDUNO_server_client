@@ -1,0 +1,294 @@
+@reference "./zduno.css";
+
+/* The organizer panel: a dark side menu, white pages, the company's ground for what is live. */
+:root {
+  --color-menu: #1f2742;
+  @variant dark {
+    --color-menu: #0d1220;
+  }
+}
+
+@layer components {
+  /* The side menu; on a phone and a tablet it is a block on top. */
+  .menu {
+    --logo-dot: var(--color-ground);
+    background: var(--color-menu);
+    color: #ffffff;
+  }
+  .menu :focus-visible {
+    outline-color: #ffffff;
+  }
+  .menu .btn-quiet {
+    color: #ffffff;
+  }
+  .menu .btn-quiet:hover:not(:disabled) {
+    background: transparent;
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    /* Five items on one row from 320 px. */
+    padding-inline: clamp(0.25rem, 1.3vw, 0.5rem);
+    border-radius: 1.5rem;
+    font-size: clamp(0.8125rem, 3.9vw, 0.9375rem);
+    white-space: nowrap;
+  }
+  @media (min-width: 40rem) {
+    .menu-item {
+      min-height: 3rem;
+      padding-inline: 1rem;
+      font-size: 1.0625rem;
+    }
+  }
+  @media (hover: hover) {
+    .menu-item:hover {
+      background: color-mix(in oklab, #ffffff 12%, var(--color-menu));
+    }
+  }
+  .menu-item[aria-current] {
+    background: var(--color-ground);
+    color: var(--color-on-ground);
+    font-weight: 600;
+  }
+
+  /* What is live right now, on the company's ground. */
+  .band {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1.75rem 2rem;
+    padding: 1.5rem;
+    border-radius: 1.75rem;
+  }
+  @media (min-width: 40rem) {
+    .band {
+      padding: 1.75rem 2rem;
+    }
+  }
+
+  /* A filter as pills: the chosen one is filled. */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1.125rem;
+    border: 2px solid var(--color-edge);
+    border-radius: 1.375rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .pill:has(:checked) {
+    border-color: var(--color-mark);
+    background: var(--color-mark);
+    color: var(--color-on-mark);
+  }
+  .pill:has(:focus-visible) {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  /* The same choice as one strip, for a setting of the thing next to it. */
+  .segments {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0.25rem;
+    border-radius: 1.625rem;
+    background: var(--color-tint);
+  }
+  .segments .pill {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 0.875rem;
+    border-color: transparent;
+    white-space: nowrap;
+  }
+
+  /* The status of a quiz: an empty dashed bubble, a bubble in the company colour, a filled one. */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    white-space: nowrap;
+  }
+  .status::before {
+    content: '';
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 50%;
+  }
+  .status[data-status='draft']::before {
+    border-style: dashed;
+    border-color: var(--color-ink-soft);
+  }
+  .status[data-status='published']::before {
+    background: var(--color-ground);
+  }
+  .status[data-status='closed']::before {
+    background: var(--color-ink);
+  }
+  .status[data-fresh]::before {
+    animation: fill-in 260ms cubic-bezier(0.3, 0.8, 0.3, 1);
+  }
+
+  /* One question of one sheet: filled = right, a cross = wrong, dashed = no answer yet. */
+  .dot {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 50%;
+    vertical-align: middle;
+  }
+  .dot[data-kind='tick'] {
+    background: var(--color-ink);
+  }
+  .dot[data-kind='cross'] {
+    border-color: var(--color-wrong);
+    color: var(--color-wrong);
+  }
+  .dot[data-kind='blank'] {
+    border-style: dashed;
+    border-color: var(--color-edge);
+  }
+  .dot-small {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  /* Figures side by side: a small name over a large number. */
+  .figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2.25rem;
+  }
+  .figures dd {
+    font-weight: 600;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Ten bubbles filled by share; half a bubble is the finest step. */
+  .cell-scale {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 0.25rem;
+    max-width: 15rem;
+  }
+  .cell-scale > span {
+    aspect-ratio: 1;
+    border: 1.5px solid var(--color-edge);
+    border-radius: 50%;
+  }
+  .cell-scale > [data-fill] {
+    border-color: var(--color-ink);
+  }
+  .cell-scale > [data-fill='full'] {
+    background: var(--color-ink);
+  }
+  .cell-scale > [data-fill='half'] {
+    background: linear-gradient(to right, var(--color-ink) 50%, transparent 50%);
+  }
+
+  /* The question list of the editor. */
+  .question-link {
+    display: flex;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 1.125rem;
+    font-size: 1rem;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .question-link:hover {
+      background: var(--color-tint);
+    }
+  }
+  .question-link[aria-current] {
+    background: var(--color-ground);
+    color: var(--color-on-ground);
+    font-weight: 500;
+  }
+
+  /* A swatch of a company colour in Account: the ground with a filled bubble on it. */
+  .proof {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--color-ground);
+  }
+  input:checked + .proof {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  input:checked + .proof::after {
+    content: '';
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: var(--color-on-ground);
+  }
+
+  /* Sign-in, sign-up and the first password: one column on the ground. */
+  .entry {
+    min-height: 100dvh;
+  }
+  .entry-column {
+    width: 100%;
+    max-width: 30rem;
+    margin-inline: auto;
+    padding: 1.5rem 1.25rem 3rem;
+  }
+  @media (min-width: 48rem) {
+    .entry-column {
+      padding-block: 10vh 4rem;
+    }
+  }
+}
+
+/* Loading: three bubbles that fill one after another. */
+.loading-dots {
+  display: flex;
+  gap: 0.5rem;
+}
+.loading-dots > i {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-ink) 70%, transparent 72%) center / 0 0 no-repeat;
+  animation: dot-fill 1.2s ease-in-out infinite;
+}
+.loading-dots > i:nth-of-type(2) {
+  animation-delay: 150ms;
+}
+.loading-dots > i:nth-of-type(3) {
+  animation-delay: 300ms;
+}
+@keyframes dot-fill {
+  40%,
+  60% {
+    background-size: 160% 160%;
+  }
+}
+@keyframes fill-in {
+  from {
+    transform: scale(0.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots > i,
+  .status[data-fresh]::before {
+    animation: none;
+  }
+}

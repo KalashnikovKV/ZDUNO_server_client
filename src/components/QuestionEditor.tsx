@@ -21,6 +21,8 @@ const TYPES = [
 interface QuestionEditorProps {
   number: number;
   total: number;
+  /** Another question is open: this one stays in the page, unseen. */
+  hidden?: boolean;
   question: DraftQuestion;
   /** Show problems: the question existed when Save or Publish was last refused. */
   showProblems: boolean;
@@ -35,6 +37,7 @@ interface QuestionEditorProps {
 export function QuestionEditor({
   number,
   total,
+  hidden,
   question,
   showProblems,
   serverProblems,
@@ -45,77 +48,30 @@ export function QuestionEditor({
 }: QuestionEditorProps) {
   const uid = useId();
   const problems = showProblems ? [...problemsOf(question), ...serverProblems] : serverProblems;
-  const complete = problemsOf(question).length === 0;
   const set = (patch: Partial<DraftQuestion>) => onChange({ ...question, ...patch });
 
   return (
     <li
-      className="grid scroll-mt-24 grid-cols-[2.5rem_1fr] border-t border-form-line sm:grid-cols-[3.5rem_1fr]"
+      hidden={hidden}
+      className="scroll-mt-24 border-t border-line py-6 first:border-t-0 lg:border-t-0 lg:py-0"
       aria-label={`Question ${number}`}
       data-key={question.key}
       data-problems={problems.length ? true : undefined}
     >
-      <div className="flex flex-col items-center gap-2 pt-6">
-        <span className="condensed tabular text-lg font-semibold leading-7 text-form">{number}</span>
-        <span
-          className="timing-mark"
-          data-filled={complete || undefined}
-          title={complete ? 'Ready' : 'Not finished'}
-          aria-hidden="true"
+      <div className="min-w-0">
+        <p className="mb-2 font-semibold lg:sr-only" aria-hidden="true">
+          Question {number}
+        </p>
+        <ChoiceBubbles
+          look="segments"
+          legend={`Answer type of question ${number}`}
+          hideLegend
+          value={question.type}
+          options={TYPES}
+          onChange={(type: QuestionType) => onChange(changeType(question, type))}
         />
-      </div>
 
-      <div className="min-w-0 py-5 pr-4 sm:pr-8">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <ChoiceBubbles
-            legend={`Answer type of question ${number}`}
-            hideLegend
-            value={question.type}
-            options={TYPES}
-            onChange={(type: QuestionType) => onChange(changeType(question, type))}
-          />
-          <div className="row-tools">
-            <button
-              type="button"
-              className="btn btn-quiet row-tool"
-              disabled={number === 1}
-              onClick={() => onMove(-1)}
-              aria-label={`Move question ${number} up`}
-              data-move="up"
-            >
-              Up
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet row-tool"
-              disabled={number === total}
-              onClick={() => onMove(1)}
-              aria-label={`Move question ${number} down`}
-              data-move="down"
-            >
-              Down
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet row-tool"
-              disabled={total >= MAX_QUESTIONS}
-              onClick={onDuplicate}
-              aria-label={`Duplicate question ${number}`}
-            >
-              Duplicate
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet row-tool row-action"
-              onClick={onRemove}
-              aria-label={`Delete question ${number}`}
-            >
-              Delete
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_6.5rem]">
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_6.5rem]">
           <div>
             <label htmlFor={`${uid}-prompt`} className="sr-only">
               Question {number}
@@ -123,7 +79,7 @@ export function QuestionEditor({
             <textarea
               id={`${uid}-prompt`}
               data-prompt
-              className="input min-h-[4.25rem] resize-y text-lg leading-snug"
+              className="input min-h-[5.5rem] resize-y text-xl leading-snug font-semibold"
               value={question.prompt}
               onChange={(event) => set({ prompt: event.target.value })}
               maxLength={500}
@@ -151,7 +107,7 @@ export function QuestionEditor({
         {question.type === 'text' ? (
           <fieldset className="mt-4">
             <legend className="label">Accepted answers</legend>
-            <p className="text-sm text-graphite-soft">
+            <p className="text-small text-ink-soft">
               Case, extra spaces and a final full stop do not matter.
             </p>
             <ul className="mt-2 grid gap-2">
@@ -171,7 +127,7 @@ export function QuestionEditor({
                   />
                   <button
                     type="button"
-                    className="btn btn-quiet row-tool"
+                    className="btn btn-quiet"
                     disabled={question.answers.length === 1}
                     onClick={() => set({ answers: question.answers.filter((_, i) => i !== index) })}
                     aria-label={`Remove accepted answer ${index + 1}`}
@@ -183,7 +139,7 @@ export function QuestionEditor({
             </ul>
             <button
               type="button"
-              className="btn btn-quiet mt-2"
+              className="btn btn-quiet mt-2 -ml-3"
               disabled={question.answers.length >= 10}
               onClick={() => set({ answers: [...question.answers, ''] })}
             >
@@ -202,7 +158,7 @@ export function QuestionEditor({
                 <li key={index} className="flex max-w-2xl items-center gap-2.5">
                   <button
                     type="button"
-                    className="bubble cursor-pointer hover:border-graphite pointer-coarse:[--bubble-size:2.75rem]"
+                    className="bubble cursor-pointer pointer-coarse:[--bubble-size:2.75rem]"
                     data-marked={option.correct || undefined}
                     data-shape={question.type === 'multiple' ? 'square' : undefined}
                     aria-pressed={option.correct}
@@ -216,7 +172,7 @@ export function QuestionEditor({
                   </label>
                   <input
                     id={`${uid}-option-${index}`}
-                    className="input py-2"
+                    className="input"
                     value={option.text}
                     maxLength={200}
                     placeholder={`Option ${LETTERS[index]}`}
@@ -230,7 +186,7 @@ export function QuestionEditor({
                   />
                   <button
                     type="button"
-                    className="btn btn-quiet row-tool"
+                    className="btn btn-quiet"
                     disabled={question.options.length <= 2}
                     onClick={() => set({ options: question.options.filter((_, i) => i !== index) })}
                     aria-label={`Remove option ${LETTERS[index]}`}
@@ -242,7 +198,7 @@ export function QuestionEditor({
             </ul>
             <button
               type="button"
-              className="btn btn-quiet mt-2"
+              className="btn btn-quiet mt-2 -ml-3"
               disabled={question.options.length >= MAX_OPTIONS}
               onClick={() => set({ options: [...question.options, { text: '', correct: false }] })}
             >
@@ -252,12 +208,56 @@ export function QuestionEditor({
         )}
 
         {problems.length ? (
-          <ul role="alert" tabIndex={-1} data-problem-list className="mt-3 grid gap-0.5 text-sm text-pen">
+          <ul
+            role="alert"
+            tabIndex={-1}
+            data-problem-list
+            className="mt-3 grid gap-0.5 font-medium text-wrong"
+          >
             {problems.map((problem) => (
               <li key={problem}>{problem}</li>
             ))}
           </ul>
         ) : null}
+        <div className="mt-4 flex flex-wrap border-t border-line pt-2">
+          <button
+            type="button"
+            className="btn btn-quiet -ml-3 text-base"
+            disabled={number === 1}
+            onClick={() => onMove(-1)}
+            aria-label={`Move question ${number} up`}
+            data-move="up"
+          >
+            Move up
+          </button>
+          <button
+            type="button"
+            className="btn btn-quiet text-base"
+            disabled={number === total}
+            onClick={() => onMove(1)}
+            aria-label={`Move question ${number} down`}
+            data-move="down"
+          >
+            Move down
+          </button>
+          <button
+            type="button"
+            className="btn btn-quiet text-base"
+            disabled={total >= MAX_QUESTIONS}
+            onClick={onDuplicate}
+            aria-label={`Duplicate question ${number}`}
+          >
+            Duplicate
+          </button>
+          <button
+            type="button"
+            className="btn btn-quiet text-base"
+            onClick={onRemove}
+            aria-label={`Delete question ${number}`}
+          >
+            Delete
+          </button>
+        </div>
       </div>
     </li>
   );

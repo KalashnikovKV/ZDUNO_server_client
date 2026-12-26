@@ -22,7 +22,7 @@ export function PasswordInput({ id, what = 'password', ...props }: PasswordInput
       />
       <button
         type="button"
-        className="btn btn-quiet absolute inset-y-0 right-0 min-h-0 px-3 text-sm"
+        className="btn btn-quiet absolute inset-y-0 right-0 min-h-0 px-3 text-small"
         aria-controls={id}
         aria-pressed={visible}
         aria-label={`${visible ? 'Hide' : 'Show'} ${what}`}

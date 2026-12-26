@@ -35,7 +35,6 @@ export function ConfirmDialog({
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  // Under the lamp graphite is light: the page behind is dimmed with the dark desk instead.
   return (
     <dialog
       ref={ref}
@@ -44,16 +43,14 @@ export function ConfirmDialog({
         onCancel();
       }}
       aria-labelledby={titleId}
-      className="sheet m-auto w-[min(32rem,calc(100vw-2rem))] p-0 text-graphite backdrop:bg-graphite/40 dark:backdrop:bg-desk/80"
+      className="card m-auto w-[min(32rem,calc(100vw-2rem))] p-0 text-ink backdrop:bg-on-ground/60 dark:backdrop:bg-black/60"
     >
-      <div className="border-b-2 border-rule px-6 py-4">
-        <h2 id={titleId} className="text-2xl">
-          {title}
-        </h2>
-      </div>
-      <div className="px-6 py-5 text-graphite-soft">{children}</div>
+      <h2 id={titleId} className="px-6 pt-6 text-heading">
+        {title}
+      </h2>
+      <div className="space-y-3 px-6 pt-3 pb-6">{children}</div>
       {error ? (
-        <p role="alert" className="notice mx-6 mb-4" data-tone="error">
+        <p role="alert" className="notice mx-6 mb-5" data-tone="error">
           {error}
         </p>
       ) : null}

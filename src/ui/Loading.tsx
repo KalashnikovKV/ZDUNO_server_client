@@ -1,10 +1,10 @@
-export function Loading({ className = 'px-5 py-8 sm:px-8' }: { className?: string }) {
+export function Loading({ className = 'py-10' }: { className?: string }) {
   return (
-    <div role="status" className={`loading-rows ${className}`}>
+    <div role="status" className={`loading-dots ${className}`}>
       <span className="sr-only">Loading…</span>
-      <span aria-hidden="true" className="loading-rows-line" />
-      <span aria-hidden="true" className="loading-rows-line" />
-      <span aria-hidden="true" className="loading-rows-line" />
+      <i aria-hidden="true" />
+      <i aria-hidden="true" />
+      <i aria-hidden="true" />
     </div>
   );
 }

@@ -17,19 +17,19 @@ export function NewQuizPage() {
   return (
     <PageSheet title="New quiz">
       <section aria-labelledby="templates-title">
-        <div className="px-5 pb-2 pt-7 sm:px-8">
-          <h2 id="templates-title" className="text-2xl">
+        <div className="pb-2 pt-7">
+          <h2 id="templates-title" className="text-heading">
             From a template
           </h2>
-          <p className="text-graphite-soft">The draft gets the template’s questions and answer key.</p>
+          <p className="text-ink-soft">The draft gets the template’s questions and answer key.</p>
         </div>
         <TemplateList />
       </section>
-      <section aria-labelledby="blank-title" className="border-t-2 border-graphite px-5 py-7 sm:px-8">
-        <h2 id="blank-title" className="text-2xl">
-          Or start from a blank sheet
+      <section aria-labelledby="blank-title" className="border-t-2 border-ink py-7">
+        <h2 id="blank-title" className="text-heading">
+          Or start from an empty quiz
         </h2>
-        <p className="text-graphite-soft">Name the quiz now; questions come next.</p>
+        <p className="text-ink-soft">Name the quiz now; questions come next.</p>
         <form
           className="mt-5 grid max-w-2xl gap-4 sm:grid-cols-[1fr_12rem_auto] sm:items-end"
           onSubmit={(event) => {

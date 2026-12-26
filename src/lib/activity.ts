@@ -41,9 +41,9 @@ const COMPANY_FIELDS: readonly {
   },
   {
     key: 'theme',
-    label: 'Sheet colour',
+    label: 'Company colour',
     value: themeName,
-    sentence: ({ from, to }) => `changed the sheet colour from ${themeName(from)} to ${themeName(to)}.`,
+    sentence: ({ from, to }) => `changed the company colour from ${themeName(from)} to ${themeName(to)}.`,
   },
   {
     key: 'retentionDays',

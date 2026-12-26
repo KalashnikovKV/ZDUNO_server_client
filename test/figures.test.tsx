@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { CellScale } from '../src/ui/CellScale';
-import { OfficeBox } from '../src/ui/OfficeBox';
+import { Figures } from '../src/ui/Figures';
 
 function fills(percent: number | null) {
   const { container, unmount } = render(<CellScale percent={percent} />);
@@ -43,27 +43,17 @@ describe('the cell scale', () => {
   });
 });
 
-describe('the office box', () => {
-  it('reads each figure under its label and marks the main and flagged ones', () => {
+describe('the figures', () => {
+  it('pairs each figure with its name', () => {
     render(
-      <OfficeBox
+      <Figures
         figures={[
-          { label: 'Questions', value: 4, main: true },
-          { label: 'Unfinished', value: 0, flag: false },
-          { label: 'Points', value: 7 },
+          { label: 'Score', value: '7 of 9' },
+          { label: 'Place', value: 1 },
         ]}
       />,
     );
-    const box = screen.getByRole('table', { name: 'For office use' });
-    expect(box).toHaveClass('office-box');
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
-      'Questions',
-      'Unfinished',
-      'Points',
-    ]);
-    const cells = screen.getAllByRole('cell');
-    expect(cells.map((td) => td.textContent)).toEqual(['4', '0', '7']);
-    expect(cells[0]).toHaveAttribute('data-main');
-    expect(cells[1]).not.toHaveAttribute('data-flag');
+    expect(screen.getAllByRole('term').map((dt) => dt.textContent)).toEqual(['Score', 'Place']);
+    expect(screen.getAllByRole('definition').map((dd) => dd.textContent)).toEqual(['7 of 9', '1']);
   });
 });

@@ -33,7 +33,7 @@ export function AccountPage() {
         title="Account"
         meta={`${me.user.name}, ${me.user.email}, ${me.user.role === 'owner' ? 'owner' : 'editor'} at ${me.company.name}`}
       >
-        <section aria-labelledby="password-title" className="px-5 py-7 sm:px-8">
+        <section aria-labelledby="password-title" className="py-7">
           <h2 id="password-title" className="mb-4 text-2xl">
             Password
           </h2>
@@ -51,11 +51,11 @@ export function AccountPage() {
 function Appearance() {
   const [mode, setMode] = useState<Mode>(storedMode);
   return (
-    <section aria-labelledby="appearance-title" className="border-t border-form-line px-5 py-7 sm:px-8">
+    <section aria-labelledby="appearance-title" className="border-t border-line py-7">
       <h2 id="appearance-title" className="mb-2 text-2xl">
         Appearance
       </h2>
-      <p id="appearance-hint" className="mb-3 max-w-prose text-graphite-soft">
+      <p id="appearance-hint" className="mb-3 max-w-prose text-ink-soft">
         Only on this device. System follows the light or dark setting of the device.
       </p>
       <ChoiceBubbles
@@ -78,19 +78,19 @@ function CompanySheet({ me }: { me: Profile }) {
   // read-only once the profile is read again, and this says why.
   const { refused, handle: onRefused } = useOwnerRefusal();
   return (
-    <section className="sheet" aria-labelledby="company-title">
-      <header className="border-b-2 border-graphite px-5 pb-4 pt-6 sm:px-8">
-        <h2 id="company-title" className="text-[1.75rem]">
+    <section className="mt-12" aria-labelledby="company-title">
+      <header className="pb-4 pt-6">
+        <h2 id="company-title" className="text-heading">
           Company
         </h2>
-        <p className="text-graphite-soft">
+        <p className="text-ink-soft">
           {owner
             ? 'Participants see this name above every quiz.'
             : 'Only the owner can rename the company, change its colour or how long sheets are kept.'}
         </p>
       </header>
       {refused ? (
-        <p role="alert" className="notice mx-5 mt-5 sm:mx-8" data-tone="error">
+        <p role="alert" className="notice mt-5" data-tone="error">
           {owner ? refused : 'Another owner has made you an editor, so this was not saved.'}
         </p>
       ) : null}
@@ -107,7 +107,7 @@ function OtherDevices() {
   const [signOut, { data: done, isLoading, error: signOutError, reset }] = useSignOutOthersMutation();
   const others = data?.otherDevices;
   return (
-    <section aria-labelledby="devices-title" className="border-t border-form-line px-5 py-7 sm:px-8">
+    <section aria-labelledby="devices-title" className="border-t border-line py-7">
       <h2 id="devices-title" className="mb-2 text-2xl">
         Other devices
       </h2>
@@ -116,9 +116,9 @@ function OtherDevices() {
           {errorMessage(error)}
         </p>
       ) : others === undefined ? (
-        <p className="text-graphite-soft">Checking…</p>
+        <p className="text-ink-soft">Checking…</p>
       ) : others === 0 ? (
-        <p className="text-graphite-soft">You are signed in only on this device.</p>
+        <p className="text-ink-soft">You are signed in only on this device.</p>
       ) : (
         <>
           <p className="max-w-prose">
@@ -139,12 +139,12 @@ function OtherDevices() {
         </>
       )}
       {done && done.signedOut > 0 ? (
-        <p role="status" className="mt-3 text-sm text-form-strong">
+        <p role="status" className="mt-3 text-small text-ink">
           Signed out on {plural(done.signedOut, 'device')}.
         </p>
       ) : null}
       {signOutError ? (
-        <p role="alert" className="mt-3 text-sm text-pen">
+        <p role="alert" className="mt-3 text-small text-wrong">
           {errorMessage(signOutError)}
         </p>
       ) : null}
@@ -161,7 +161,7 @@ function CompanyName({ current, onRefused }: { current: string; onRefused: OnRef
   const { problems, check, clear } = useFormCheck();
   return (
     <form
-      className="grid max-w-md gap-4 px-5 py-6 sm:px-8"
+      className="grid max-w-md gap-4 py-6"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -191,12 +191,12 @@ function CompanyName({ current, onRefused }: { current: string; onRefused: OnRef
         Save name
       </button>
       {isSuccess ? (
-        <p role="status" className="text-sm text-form-strong">
+        <p role="status" className="text-small text-ink">
           Saved.
         </p>
       ) : null}
       {error && !notOwnerAnyMore(error) ? (
-        <p role="alert" className="text-sm text-pen">
+        <p role="alert" className="text-small text-wrong">
           {errorMessage(error)}
         </p>
       ) : null}
@@ -224,18 +224,18 @@ function SheetColour({
   usePreviewTheme(canChange ? picked : null);
   return (
     <form
-      className="border-t border-form-line px-5 py-6 sm:px-8"
+      className="border-t border-line py-6"
       onSubmit={(event) => {
         event.preventDefault();
         void update({ theme: picked }).unwrap().catch(onRefused);
       }}
     >
       <fieldset role="radiogroup" aria-describedby="sheet-colour-hint" disabled={!canChange}>
-        <legend className="text-2xl font-[650] [font-stretch:82%]">Sheet colour</legend>
-        <p id="sheet-colour-hint" className="text-graphite-soft">
-          Participants see their sheets in this colour too.
+        <legend className="text-heading font-semibold">Company colour</legend>
+        <p id="sheet-colour-hint" className="text-ink-soft">
+          Participants see their screens in this colour, and so does everybody at the projector.
         </p>
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
           {THEMES.map((theme) => (
             <label
               key={theme.value}
@@ -252,12 +252,11 @@ function SheetColour({
                 }}
                 className="peer sr-only"
               />
-              {/* The proof carries its own data-theme, so it prints in that ink (see shell.css; green
-                  too: zduno.css has a [data-theme='form'] block for use inside another ink). */}
+              {/* The swatch carries its own data-theme, so it shows that company colour. */}
               <span data-theme={theme.value} aria-hidden="true" className="proof" />
               <span
-                className={`rounded-[4px] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-form ${
-                  picked === theme.value ? 'font-medium' : 'text-graphite-soft'
+                className={`rounded-xl peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
+                  picked === theme.value ? 'font-medium' : 'text-ink-soft'
                 }`}
               >
                 {theme.label}
@@ -272,12 +271,12 @@ function SheetColour({
         </button>
       ) : null}
       {isSuccess ? (
-        <p role="status" className="mt-3 text-sm text-form-strong">
-          Saved. New sheets and the panel use this colour.
+        <p role="status" className="mt-3 text-small text-ink">
+          Saved. The participants’ screens and the panel use this colour.
         </p>
       ) : null}
       {error && !notOwnerAnyMore(error) ? (
-        <p role="alert" className="mt-3 text-sm text-pen">
+        <p role="alert" className="mt-3 text-small text-wrong">
           {errorMessage(error)}
         </p>
       ) : null}
@@ -321,11 +320,11 @@ function KeepSheets({
       });
 
   return (
-    <section aria-labelledby="keep-sheets-title" className="border-t border-form-line px-5 py-6 sm:px-8">
-      <h3 id="keep-sheets-title" className="text-2xl">
+    <section aria-labelledby="keep-sheets-title" className="border-t border-line py-6">
+      <h3 id="keep-sheets-title" className="text-heading">
         Answer sheets
       </h3>
-      <div className="mt-1 grid max-w-prose gap-2 text-graphite-soft">
+      <div className="mt-1 grid max-w-prose gap-2 text-ink-soft">
         <p>
           Once a quiz has been closed for the period below, ZDUNO deletes its answer sheets: participants’
           names, their answers, scores and times. The quiz itself, with its questions and key, stays. Sheets
@@ -383,12 +382,12 @@ function KeepSheets({
             Save period
           </button>
           {saved ? (
-            <p role="status" className="text-sm text-form-strong">
+            <p role="status" className="text-small text-ink">
               Saved. Sheets are kept for {plural(saved.retentionDays, 'day')} after a quiz closes.
             </p>
           ) : null}
           {otherError && !confirming ? (
-            <p role="alert" className="text-sm text-pen">
+            <p role="alert" className="text-small text-wrong">
               {otherError}
             </p>
           ) : null}
@@ -396,10 +395,8 @@ function KeepSheets({
       ) : (
         <dl className="mt-4">
           <dt className="label">Kept for</dt>
-          <dd className="condensed tabular text-[1.75rem] font-semibold leading-tight">
-            {plural(current, 'day')}
-          </dd>
-          <dd className="text-sm text-graphite-soft">
+          <dd className="tabular text-[1.75rem] font-semibold leading-tight">{plural(current, 'day')}</dd>
+          <dd className="text-small text-ink-soft">
             After a quiz closes, that is {daysInWords(current)}. Only the owner can change this.
           </dd>
         </dl>

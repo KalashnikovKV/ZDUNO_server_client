@@ -14,7 +14,7 @@ import { SignInPage } from './pages/SignInPage';
 import { SignUpPage } from './pages/SignUpPage';
 
 const page = (element: ReactNode) => (
-  <Suspense fallback={<p className="text-graphite-soft">Loading…</p>}>{element}</Suspense>
+  <Suspense fallback={<p className="text-ink-soft">Loading…</p>}>{element}</Suspense>
 );
 
 const routeList: RouteObject[] = [
@@ -33,7 +33,7 @@ const routeList: RouteObject[] = [
     element: (
       <RequireAuth>
         <Suspense
-          fallback={<main className="grid min-h-dvh place-items-center text-graphite-soft">Loading…</main>}
+          fallback={<main className="grid min-h-dvh place-items-center text-ink-soft">Loading…</main>}
         >
           <PresentPage />
         </Suspense>

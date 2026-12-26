@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useBlocker, useNavigate } from 'react-router-dom';
 import {
   errorCode,
@@ -33,8 +34,8 @@ import { useMediaQuery } from '../lib/media';
 import { ChoiceBubbles } from '../ui/ChoiceBubbles';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Field } from '../ui/Field';
-import { OfficeBox } from '../ui/OfficeBox';
-import { StatusStamp } from '../ui/StatusStamp';
+import { StatusDot } from '../ui/StatusDot';
+import { PhonePreview } from './PhonePreview';
 import { QuestionEditor } from './QuestionEditor';
 
 interface Draft {
@@ -124,7 +125,13 @@ export function Editor({
   const [checkedKeys, setCheckedKeys] = useState<ReadonlySet<string>>(new Set());
   const [revealCount, setRevealCount] = useState(0);
   const sheetRef = useRef<HTMLElement>(null);
+  // On a wide screen one question is open beside the list of all of them; on a phone they stand
+  // one under another. All stay mounted, so nothing typed is lost and problems can be found.
   const wide = useMediaQuery('(min-width: 64rem)');
+  const oneAtATime = useMediaQuery('(min-width: 64rem)', false);
+  const withPreview = useMediaQuery('(min-width: 80rem)', false);
+  const [openKey, setOpenKey] = useState(() => draft.questions[0]?.key);
+  const [settingsOpen, setSettingsOpen] = useState(quiz.questions.length === 0);
   const [dialog, setDialog] = useState<'publish' | 'delete' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // The question deleted last, so Undo can put it back where it was.
@@ -146,6 +153,9 @@ export function Editor({
   const [publish, publishing] = usePublishQuizMutation();
   const [remove, removing] = useDeleteQuizMutation();
   const [saveAsTemplate, savingTemplate] = useSaveAsTemplateMutation();
+
+  // A deleted question cannot stay open: the first one takes its place.
+  const open = draft.questions.find((q) => q.key === openKey) ?? draft.questions[0];
 
   const current = snapshot(draft);
   const dirty = current !== saved;
@@ -173,7 +183,7 @@ export function Editor({
     return byQuestion;
   }, [savingQuestions.error, sentKeys]);
   // Problems with the title, description or time limit, or with the list as a whole: no
-  // question shows them, so the side panel does.
+  // question shows them, so the messages under the title do.
   const idLabelProblem =
     idCheck.problems['quiz-id-label'] ??
     errorDetails(updating.error).find((detail) => detail.path === 'participantIdLabel')?.message;
@@ -207,6 +217,15 @@ export function Editor({
     const question = sheet?.querySelector<HTMLElement>('[data-problems]');
     const target = title ?? question;
     if (!target) return;
+    if (!title && question?.dataset.key) {
+      const { key } = question.dataset;
+      // The question may be behind the open one: it is shown before it takes focus.
+      queueMicrotask(() => {
+        flushSync(() => setOpenKey(key));
+        question.querySelector<HTMLElement>('[data-problem-list]')?.focus();
+      });
+      if (question.hidden) return;
+    }
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
     (title ?? question?.querySelector<HTMLElement>('[data-problem-list]'))?.focus({ preventScroll: true });
@@ -237,7 +256,7 @@ export function Editor({
       return;
     }
     if (next === 'undo') {
-      // The Undo button sits beside the sheet on wide screens, in the bottom bar on phones.
+      // The Undo button is under the title on wide screens, in the bottom bar on phones.
       sheet?.parentElement?.querySelector<HTMLElement>('[data-undo]')?.focus();
       return;
     }
@@ -258,6 +277,7 @@ export function Editor({
     if (!question) return;
     // Focus goes to Undo, right where the deletion is reported: one key brings the question back.
     focusNext.current = 'undo';
+    setOpenKey((draft.questions[index + 1] ?? draft.questions[index - 1])?.key);
     setDeleted({ question, index });
     setQuestions((qs) => qs.filter((q) => q.key !== question.key));
   }
@@ -268,13 +288,17 @@ export function Editor({
     if (!deleted || full) return;
     const { question, index } = deleted;
     focusNext.current = { key: question.key, on: 'prompt' };
+    setOpenKey(question.key);
     setDeleted(null);
     setQuestions((qs) => [...qs.slice(0, index), question, ...qs.slice(index)]);
   }
 
   /** The ID label, when asked for, is filled in; otherwise its field says so and takes focus. */
   function idLabelReady() {
-    return !draft.askId || !idForm.current || idCheck.check(idForm.current);
+    if (!draft.askId || !idForm.current) return true;
+    // A folded field cannot take focus: unfold the settings before checking it.
+    if (!draft.idLabel.trim()) flushSync(() => setSettingsOpen(true));
+    return idCheck.check(idForm.current);
   }
 
   /**
@@ -344,37 +368,35 @@ export function Editor({
       setDialog(null);
       onPublished?.();
     } catch (error) {
-      // A colleague's newer version: the notice beside the draft offers to load it. Other
+      // A colleague's newer version: the notice under the title offers to load it. Other
       // problems are shown in the dialog.
       if (isConflict(error as Parameters<typeof errorStatus>[0])) setDialog(null);
     }
   }
 
-  // Save and Publish: in the side column on wide screens, in a bar stuck to the bottom of the
-  // sheet on phones, so they never sit below a long list of questions.
-  const actions = (
+  // What has to be said about saving. On a phone it stands in the bar at the bottom of the screen
+  // together with the buttons, so neither sits below a long list of questions.
+  const saveState = (
+    <p className="text-small text-ink-soft" role="status">
+      {saving ? 'Saving…' : dirty ? 'You have unsaved changes.' : 'All changes are saved.'}
+    </p>
+  );
+  const messages = (
     <>
-      <p className={`text-sm text-graphite-soft ${wide ? 'mt-4' : ''}`} role="status">
-        {saving ? 'Saving…' : dirty ? 'You have unsaved changes.' : 'All changes are saved.'}
-      </p>
       {showProblems && (unfinished || !draft.title.trim()) ? (
-        <div className="notice mt-3 text-sm" data-tone="error">
+        <div className="notice mt-3 text-small" data-tone="error">
           <p>
             {!draft.title.trim()
               ? 'Give the quiz a title first.'
               : `Finish ${plural(unfinished, 'question')} first: the problems are listed under ${unfinished === 1 ? 'it' : 'each one'}.`}
           </p>
-          <button
-            type="button"
-            className="btn btn-quiet mt-1 -ml-2 min-h-0 px-2 py-1"
-            onClick={revealProblems}
-          >
+          <button type="button" className="btn btn-quiet -ml-3" onClick={revealProblems}>
             Show me
           </button>
         </div>
       ) : null}
       {changedElsewhere ? (
-        <div role="alert" className="notice mt-3 text-sm" data-tone="error">
+        <div role="alert" className="notice mt-3 text-small" data-tone="error">
           <p>
             {publishedElsewhere
               ? 'A colleague published this quiz meanwhile, so it can no longer be edited.'
@@ -382,7 +404,7 @@ export function Editor({
           </p>
           <button
             type="button"
-            className="btn btn-quiet mt-1 -ml-2 min-h-0 px-2 py-1"
+            className="btn btn-quiet -ml-3"
             disabled={reloading}
             onClick={() => {
               // The editor starts again from their version (a remount, not a navigation).
@@ -398,46 +420,45 @@ export function Editor({
           </button>
         </div>
       ) : saveError && !errorDetails(saveError).length ? (
-        <p role="alert" className="notice mt-3 text-sm" data-tone="error">
+        <p role="alert" className="notice mt-3 text-small" data-tone="error">
           {errorMessage(saveError)}
         </p>
       ) : otherProblems.length ? (
-        <div role="alert" className="notice mt-3 text-sm" data-tone="error">
+        <div role="alert" className="notice mt-3 text-small" data-tone="error">
           {otherProblems.map((problem) => (
             <p key={problem}>{problem}</p>
           ))}
         </div>
       ) : null}
       {notice ? (
-        <p role="status" className="notice mt-3 text-sm">
+        <p role="status" className="notice mt-3 text-small">
           {notice}
         </p>
       ) : null}
       <div role="status">
         {deleted ? (
-          <div className="notice mt-3 text-sm">
+          <div className="notice mt-3 text-small">
             <p>
               Question {deleted.index + 1} deleted
               {deleted.question.prompt.trim() ? `: “${clip(deleted.question.prompt.trim())}”` : ''}.
             </p>
             {full ? (
-              <p className="text-graphite-soft">
+              <p className="text-ink-soft">
                 The quiz has {MAX_QUESTIONS} questions, the most it can hold: delete one to bring this back.
               </p>
             ) : (
-              <button
-                type="button"
-                className="btn btn-quiet mt-1 -ml-2 min-h-0 px-2 py-1"
-                data-undo
-                onClick={undoDelete}
-              >
+              <button type="button" className="btn btn-quiet -ml-3" data-undo onClick={undoDelete}>
                 Undo
               </button>
             )}
           </div>
         ) : null}
       </div>
-      <div className={`grid gap-2 ${wide ? 'mt-4' : 'mt-2 grid-cols-2'}`}>
+    </>
+  );
+  const buttons = (
+    <>
+      <div className={wide ? 'flex flex-wrap gap-3' : 'mt-2 grid grid-cols-2 gap-2'}>
         <button
           type="button"
           className="btn btn-secondary"
@@ -463,247 +484,321 @@ export function Editor({
         </button>
       </div>
       {draft.questions.length === 0 ? (
-        <p id="publish-hint" className="mt-2 text-sm text-graphite-soft">
+        <p id="publish-hint" className="mt-2 text-small text-ink-soft">
           Add a question to publish.
         </p>
       ) : null}
     </>
   );
 
+  const unfinishedKeys = new Set(draft.questions.filter((q) => problemsOf(q).length > 0).map((q) => q.key));
+  // The server's words about the ID field are under it: the settings unfold to show them.
+  const showSettings = settingsOpen || Boolean(idLabelProblem);
+
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <section ref={sheetRef} className="group/editor sheet" aria-label="Quiz editor">
-        <header className="border-b-2 border-graphite px-5 pb-5 pt-6 sm:px-8">
+    <div>
+      <section ref={sheetRef} className="group/editor" aria-label="Quiz editor">
+        <header>
           <p role="status" className="sr-only">
             {announcement}
           </p>
           {/* The visible title is an input; the page still needs a heading to navigate by. */}
           <h1 className="sr-only">Draft: {draft.title.trim() || 'Untitled quiz'}</h1>
-          <div className="flex items-center gap-3">
-            <StatusStamp status="draft" />
-            <span className="text-sm text-graphite-soft">Participants cannot see a draft.</span>
-          </div>
-          <label htmlFor="quiz-title" className="sr-only">
-            Title
-          </label>
-          {/* A one-line field that wraps: a long title stays readable on a phone instead of being cut. */}
-          <textarea
-            id="quiz-title"
-            rows={1}
-            className="mt-3 block w-full resize-none border-0 border-b-2 border-form-line bg-transparent pb-1 text-[1.75rem] leading-tight font-[650] [field-sizing:content] [font-stretch:82%] focus-visible:border-graphite focus-visible:outline-none sm:text-[2.375rem]"
-            value={draft.title}
-            onChange={(event) => setDraft({ ...draft, title: event.target.value.replace(/\s*\n\s*/g, ' ') })}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') event.preventDefault();
-            }}
-            maxLength={120}
-            placeholder="Quiz title"
-            aria-invalid={showProblems && !draft.title.trim() ? true : undefined}
-          />
-          {showProblems && !draft.title.trim() ? (
-            <p className="mt-1 text-sm text-pen">Give the quiz a title.</p>
-          ) : null}
-          <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_11rem]">
-            <div>
-              <label htmlFor="quiz-description" className="label mb-1">
-                Description for participants
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+            <div className="min-w-0 flex-[1_1_22rem]">
+              <label htmlFor="quiz-title" className="sr-only">
+                Title
               </label>
+              {/* A one-line field that wraps: a long title stays readable on a phone instead of being cut. */}
               <textarea
-                id="quiz-description"
-                className="input min-h-[4.5rem] resize-y"
-                value={draft.description}
-                onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                maxLength={1000}
-                rows={2}
-                placeholder="What the quiz is about, in one or two sentences"
-              />
-            </div>
-            <div className="grid content-start gap-3">
-              <div>
-                <label htmlFor="quiz-limit" className="label mb-1">
-                  Time limit for the whole quiz
-                </label>
-                <select
-                  id="quiz-limit"
-                  className="input"
-                  value={draft.timeLimitSeconds}
-                  onChange={(event) => setDraft({ ...draft, timeLimitSeconds: Number(event.target.value) })}
-                >
-                  {[...new Set([...TIME_LIMITS, draft.timeLimitSeconds])]
-                    .sort((a, b) => a - b)
-                    .map((seconds) => (
-                      <option key={seconds} value={seconds}>
-                        {duration(seconds)}
-                      </option>
-                    ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="quiz-pass" className="label mb-1">
-                  Pass mark
-                </label>
-                <select
-                  id="quiz-pass"
-                  className="input"
-                  value={draft.passPercent ?? ''}
-                  onChange={(event) =>
-                    changePassMark(event.target.value === '' ? null : Number(event.target.value))
-                  }
-                  aria-describedby="quiz-pass-hint"
-                >
-                  <option value="">None</option>
-                  {[...new Set([...PASS_MARKS, ...(draft.passPercent === null ? [] : [draft.passPercent])])]
-                    .sort((a, b) => a - b)
-                    .map((percent) => (
-                      <option key={percent} value={percent}>
-                        {percent}%
-                      </option>
-                    ))}
-                </select>
-                <p id="quiz-pass-hint" className="mt-1 text-sm text-graphite-soft">
-                  {draft.passPercent === null
-                    ? 'No pass mark: participants see only their score.'
-                    : maxScore > 0
-                      ? `Pass with ${pointsToPass(draft.passPercent, maxScore)} of ${maxScore} points.`
-                      : 'Add questions to see the points needed.'}
-                </p>
-              </div>
-            </div>
-          </div>
-          <div className="mt-5 grid gap-x-8 gap-y-5 border-t border-form-line pt-4 md:grid-cols-2">
-            <div>
-              <ChoiceBubbles
-                legend="When people see their marks"
-                value={draft.feedback}
-                options={FEEDBACK_OPTIONS}
-                onChange={(feedback) => {
-                  setFeedbackTouched(true);
-                  setFeedbackSwitched(false);
-                  setDraft({ ...draft, feedback });
+                id="quiz-title"
+                rows={1}
+                className="block field-sizing-content w-full resize-none border-0 border-b-2 border-line bg-transparent pb-1 text-title font-bold tracking-tight focus-visible:border-ink focus-visible:outline-none"
+                value={draft.title}
+                onChange={(event) =>
+                  setDraft({ ...draft, title: event.target.value.replace(/\s*\n\s*/g, ' ') })
+                }
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') event.preventDefault();
                 }}
+                maxLength={120}
+                placeholder="Quiz title"
+                aria-invalid={showProblems && !draft.title.trim() ? true : undefined}
               />
-              {/* Always there, so the change made for them is read out when it happens. */}
-              <p role="status" className="mt-2 text-sm text-form-strong empty:hidden">
-                {feedbackSwitched && draft.feedback === 'after_close' && draft.passPercent !== null
-                  ? 'With a pass mark, score and marks now show only after you close the quiz, so nobody can work out the answers on spare sheets.'
-                  : null}
-              </p>
-              {leaks ? (
-                <p className="notice mt-2 text-sm">
-                  With a pass mark and marks after each answer, people can learn the answers by starting
-                  again.
-                </p>
+              {showProblems && !draft.title.trim() ? (
+                <p className="mt-1 text-small font-medium text-wrong">Give the quiz a title.</p>
               ) : null}
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-soft">
+                <StatusDot status="draft" />
+                <span>
+                  {plural(draft.questions.length, 'question')}, {plural(maxScore, 'point')}
+                  {unfinished > 0 ? `, ${unfinished} unfinished` : ''}
+                </span>
+                {wide ? saveState : null}
+              </div>
             </div>
-            <form
-              ref={idForm}
-              noValidate
-              onChange={idCheck.clear}
-              onSubmit={(event) => event.preventDefault()}
+            {wide ? buttons : null}
+          </div>
+          {wide ? messages : null}
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-3">
+            <button
+              type="button"
+              className="btn btn-quiet -ml-3"
+              aria-expanded={showSettings}
+              aria-controls="quiz-settings"
+              onClick={() => setSettingsOpen(!showSettings)}
             >
-              <fieldset>
-                <legend className="label mb-1.5">Who is answering</legend>
-                <label className="flex cursor-pointer items-center gap-2 rounded-[4px] py-1 pr-1.5 pointer-coarse:min-h-11">
-                  <input
-                    type="checkbox"
-                    className="peer sr-only"
-                    checked={draft.askId}
-                    onChange={(event) => setDraft({ ...draft, askId: event.target.checked })}
-                    aria-describedby="quiz-ask-id-hint"
-                  />
-                  <span
-                    className="bubble shrink-0 [--bubble-size:1.25rem] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-form"
-                    data-shape="square"
-                    data-marked={draft.askId || undefined}
-                    aria-hidden="true"
-                  />
-                  <span className={draft.askId ? 'font-medium' : 'text-graphite-soft'}>
-                    Ask for an ID as well as the name
-                  </span>
+              {showSettings ? 'Hide settings' : 'Settings'}
+            </button>
+            {showSettings ? null : (
+              <span className="text-ink-soft">
+                {duration(draft.timeLimitSeconds)} to answer,{' '}
+                {draft.passPercent === null ? 'no pass mark' : `pass mark ${draft.passPercent}%`}
+                {draft.askId ? `, asks for “${draft.idLabel.trim()}”` : ''}
+              </span>
+            )}
+          </div>
+          <div id="quiz-settings" hidden={!showSettings}>
+            <div className="mt-2 grid gap-4 sm:grid-cols-[1fr_13rem]">
+              <div>
+                <label htmlFor="quiz-description" className="label mb-1">
+                  Description for participants
                 </label>
-                <p id="quiz-ask-id-hint" className="-mt-0.5 pl-7 text-sm text-graphite-soft">
-                  People type it under their name. Two people with the same name are then told apart, and the
-                  results match your records.
-                </p>
-                {draft.askId ? (
-                  <Field
-                    id="quiz-id-label"
-                    label="Label for the ID field"
-                    hint="For example Employee number or Work email."
-                    error={idLabelProblem}
-                    className="mt-3 pl-7"
+                <textarea
+                  id="quiz-description"
+                  className="input min-h-[4.5rem] resize-y"
+                  value={draft.description}
+                  onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+                  maxLength={1000}
+                  rows={2}
+                  placeholder="What the quiz is about, in one or two sentences"
+                />
+              </div>
+              <div className="grid content-start gap-3">
+                <div>
+                  <label htmlFor="quiz-limit" className="label mb-1">
+                    Time limit for the whole quiz
+                  </label>
+                  <select
+                    id="quiz-limit"
+                    className="input"
+                    value={draft.timeLimitSeconds}
+                    onChange={(event) => setDraft({ ...draft, timeLimitSeconds: Number(event.target.value) })}
                   >
-                    <input
-                      id="quiz-id-label"
-                      className="input"
-                      value={draft.idLabel}
-                      onChange={(event) => {
-                        if (updating.error) updating.reset();
-                        setDraft({ ...draft, idLabel: event.target.value });
-                      }}
-                      maxLength={ID_LABEL_MAX}
-                      required
-                    />
-                  </Field>
+                    {[...new Set([...TIME_LIMITS, draft.timeLimitSeconds])]
+                      .sort((a, b) => a - b)
+                      .map((seconds) => (
+                        <option key={seconds} value={seconds}>
+                          {duration(seconds)}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="quiz-pass" className="label mb-1">
+                    Pass mark
+                  </label>
+                  <select
+                    id="quiz-pass"
+                    className="input"
+                    value={draft.passPercent ?? ''}
+                    onChange={(event) =>
+                      changePassMark(event.target.value === '' ? null : Number(event.target.value))
+                    }
+                    aria-describedby="quiz-pass-hint"
+                  >
+                    <option value="">None</option>
+                    {[...new Set([...PASS_MARKS, ...(draft.passPercent === null ? [] : [draft.passPercent])])]
+                      .sort((a, b) => a - b)
+                      .map((percent) => (
+                        <option key={percent} value={percent}>
+                          {percent}%
+                        </option>
+                      ))}
+                  </select>
+                  <p id="quiz-pass-hint" className="mt-1 text-small text-ink-soft">
+                    {draft.passPercent === null
+                      ? 'No pass mark: participants see only their score.'
+                      : maxScore > 0
+                        ? `Pass with ${pointsToPass(draft.passPercent, maxScore)} of ${maxScore} points.`
+                        : 'Add questions to see the points needed.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="mt-6 grid gap-x-8 gap-y-5 border-b border-line pb-6 md:grid-cols-2">
+              <div>
+                <ChoiceBubbles
+                  legend="When people see their marks"
+                  value={draft.feedback}
+                  options={FEEDBACK_OPTIONS}
+                  onChange={(feedback) => {
+                    setFeedbackTouched(true);
+                    setFeedbackSwitched(false);
+                    setDraft({ ...draft, feedback });
+                  }}
+                />
+                {/* Always there, so the change made for them is read out when it happens. */}
+                <p role="status" className="mt-2 text-small text-ink empty:hidden">
+                  {feedbackSwitched && draft.feedback === 'after_close' && draft.passPercent !== null
+                    ? 'With a pass mark, score and marks now show only after you close the quiz, so nobody can work out the answers on spare sheets.'
+                    : null}
+                </p>
+                {leaks ? (
+                  <p className="notice mt-2 text-small">
+                    With a pass mark and marks after each answer, people can learn the answers by starting
+                    again.
+                  </p>
                 ) : null}
-              </fieldset>
-            </form>
+              </div>
+              <form
+                ref={idForm}
+                noValidate
+                onChange={idCheck.clear}
+                onSubmit={(event) => event.preventDefault()}
+              >
+                <fieldset>
+                  <legend className="label mb-1.5">Who is answering</legend>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl py-1 pr-1.5 pointer-coarse:min-h-11">
+                    <input
+                      type="checkbox"
+                      className="peer sr-only"
+                      checked={draft.askId}
+                      onChange={(event) => setDraft({ ...draft, askId: event.target.checked })}
+                      aria-describedby="quiz-ask-id-hint"
+                    />
+                    <span
+                      className="bubble shrink-0 [--bubble-size:1.25rem] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
+                      data-shape="square"
+                      data-marked={draft.askId || undefined}
+                      aria-hidden="true"
+                    />
+                    <span className={draft.askId ? 'font-medium' : ''}>
+                      Ask for an ID as well as the name
+                    </span>
+                  </label>
+                  <p id="quiz-ask-id-hint" className="-mt-0.5 pl-7 text-small text-ink-soft">
+                    People type it under their name. Two people with the same name are then told apart, and
+                    the results match your records.
+                  </p>
+                  {draft.askId ? (
+                    <Field
+                      id="quiz-id-label"
+                      label="Label for the ID field"
+                      hint="For example Employee number or Work email."
+                      error={idLabelProblem}
+                      className="mt-3 pl-7"
+                    >
+                      <input
+                        id="quiz-id-label"
+                        className="input"
+                        value={draft.idLabel}
+                        onChange={(event) => {
+                          if (updating.error) updating.reset();
+                          setDraft({ ...draft, idLabel: event.target.value });
+                        }}
+                        maxLength={ID_LABEL_MAX}
+                        required
+                      />
+                    </Field>
+                  ) : null}
+                </fieldset>
+              </form>
+            </div>
           </div>
         </header>
 
         {fromTemplateAsIs ? (
-          <div className="notice mx-5 my-5 sm:mx-8">
+          <div className="notice my-5">
             <p>
               These are the questions of a built-in template, unchanged. Its answers are public, so anyone may
               know them already.
             </p>
-            <p className="mt-1 text-sm text-graphite-soft">
+            <p className="mt-1 text-small text-ink-soft">
               Change or add a few questions to make the quiz your own. You can still publish it as it is.
             </p>
           </div>
         ) : null}
 
         {draft.questions.length === 0 ? (
-          <div className="px-5 py-10 sm:px-8">
-            <h2 className="text-2xl">No questions yet</h2>
-            <p className="text-graphite-soft">
+          <div className="py-8">
+            <h2 className="text-heading">No questions yet</h2>
+            <p className="text-ink-soft">
               Add the first one below. Fill the correct answers in as you go: that is the answer key.
             </p>
           </div>
         ) : (
-          <ol aria-label="Questions">
-            {draft.questions.map((question, index) => (
-              <QuestionEditor
-                key={question.key}
-                number={index + 1}
-                total={draft.questions.length}
-                question={question}
-                showProblems={showProblems && checkedKeys.has(question.key)}
-                serverProblems={serverProblems.get(question.key) ?? []}
-                onChange={(next) => setQuestions((qs) => qs.map((q, i) => (i === index ? next : q)))}
-                onMove={(direction) => {
-                  focusNext.current = { key: question.key, on: direction < 0 ? 'up' : 'down' };
-                  setAnnouncement(
-                    `Question moved to position ${index + direction + 1} of ${draft.questions.length}.`,
-                  );
-                  setQuestions((qs) => move(qs, index, index + direction));
-                }}
-                onDuplicate={() => {
-                  const copy = { ...question, key: newKey() };
-                  focusNext.current = { key: copy.key, on: 'prompt' };
-                  setQuestions((qs) => [...qs.slice(0, index + 1), copy, ...qs.slice(index + 1)]);
-                }}
-                onRemove={() => deleteQuestion(index)}
-              />
-            ))}
-          </ol>
+          <div
+            className={
+              oneAtATime
+                ? `mt-6 grid items-start gap-7 ${withPreview ? 'grid-cols-[14rem_minmax(0,1fr)_15rem]' : 'grid-cols-[14rem_minmax(0,1fr)]'}`
+                : 'mt-4'
+            }
+          >
+            {oneAtATime ? (
+              <nav aria-label="Questions of the quiz">
+                <ol className="-m-1 grid max-h-[32rem] gap-1 overflow-y-auto p-1">
+                  {draft.questions.map((question, index) => (
+                    <li key={question.key}>
+                      <button
+                        type="button"
+                        className="question-link"
+                        aria-current={question.key === open?.key ? 'true' : undefined}
+                        onClick={() => setOpenKey(question.key)}
+                      >
+                        <span className="q-num">{index + 1}</span>{' '}
+                        <span className="min-w-0">
+                          <span className="line-clamp-2 break-words">
+                            {question.prompt.trim() || 'New question'}
+                          </span>{' '}
+                          {unfinishedKeys.has(question.key) ? (
+                            <span className="block text-small font-normal">Not finished</span>
+                          ) : null}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            ) : null}
+            <ol aria-label="Questions" className="min-w-0">
+              {draft.questions.map((question, index) => (
+                <QuestionEditor
+                  key={question.key}
+                  number={index + 1}
+                  total={draft.questions.length}
+                  hidden={oneAtATime && question.key !== open?.key}
+                  question={question}
+                  showProblems={showProblems && checkedKeys.has(question.key)}
+                  serverProblems={serverProblems.get(question.key) ?? []}
+                  onChange={(next) => setQuestions((qs) => qs.map((q, i) => (i === index ? next : q)))}
+                  onMove={(direction) => {
+                    focusNext.current = { key: question.key, on: direction < 0 ? 'up' : 'down' };
+                    setAnnouncement(
+                      `Question moved to position ${index + direction + 1} of ${draft.questions.length}.`,
+                    );
+                    setQuestions((qs) => move(qs, index, index + direction));
+                  }}
+                  onDuplicate={() => {
+                    const copy = { ...question, key: newKey() };
+                    focusNext.current = { key: copy.key, on: 'prompt' };
+                    setOpenKey(copy.key);
+                    setQuestions((qs) => [...qs.slice(0, index + 1), copy, ...qs.slice(index + 1)]);
+                  }}
+                  onRemove={() => deleteQuestion(index)}
+                />
+              ))}
+            </ol>
+            {withPreview && open ? <PhonePreview question={open} seconds={draft.timeLimitSeconds} /> : null}
+          </div>
         )}
 
         <footer
           role="group"
           aria-labelledby="add-question-label"
           data-add-question
-          className="flex flex-wrap items-center gap-2 border-t-2 border-graphite px-5 py-5 sm:px-8"
+          className="mt-4 flex flex-wrap items-center gap-2 border-t border-line py-5"
         >
           <span id="add-question-label" className="label mr-2">
             Add a question
@@ -723,6 +818,7 @@ export function Editor({
               onClick={() => {
                 const added = blankQuestion(type);
                 focusNext.current = { key: added.key, on: 'prompt' };
+                setOpenKey(added.key);
                 setQuestions((qs) => [...qs, added]);
               }}
             >
@@ -735,47 +831,34 @@ export function Editor({
           // while the phone keyboard is up (a field has focus) and on short screens (landscape).
           <div
             data-action-bar
-            className="sticky bottom-0 z-10 border-t-2 border-graphite bg-sheet px-5 py-2 sm:px-8 sm:py-3 group-has-[textarea:focus,input:focus]/editor:static [@media(max-height:500px)]:static [@media(max-height:500px)]:py-2"
+            className="sticky bottom-0 z-10 border-t border-line bg-page py-2 sm:py-3 group-has-[textarea:focus,input:focus]/editor:static [@media(max-height:500px)]:static [@media(max-height:500px)]:py-2"
           >
-            {actions}
+            {saveState}
+            {messages}
+            {buttons}
           </div>
         )}
       </section>
 
-      <aside className="sheet p-5 lg:sticky lg:top-6" aria-label="Save and publish">
-        <OfficeBox
-          className="w-full"
-          figures={[
-            { label: 'Questions', value: draft.questions.length, main: true },
-            { label: 'Points', value: maxScore },
-            { label: 'Unfinished', value: unfinished, flag: unfinished > 0 },
-          ]}
-        />
-        {wide ? actions : null}
-        <div className="mt-5 grid gap-1 border-t border-form-line pt-4">
-          <button
-            type="button"
-            className="btn btn-quiet justify-start"
-            disabled={dirty || savingTemplate.isLoading || draft.questions.length === 0}
-            title={dirty ? 'Save the draft first' : undefined}
-            onClick={() => {
-              void saveAsTemplate(quiz.id)
-                .unwrap()
-                .then(() => setNotice('Saved as a template for your company.'))
-                .catch(() => setNotice(null));
-            }}
-          >
-            Save as template
-          </button>
-          <button
-            type="button"
-            className="btn btn-quiet justify-start row-action"
-            onClick={() => setDialog('delete')}
-          >
-            Delete draft
-          </button>
-        </div>
-      </aside>
+      <div className="mt-2 flex flex-wrap gap-x-2">
+        <button
+          type="button"
+          className="btn btn-quiet -ml-3"
+          disabled={dirty || savingTemplate.isLoading || draft.questions.length === 0}
+          title={dirty ? 'Save the draft first' : undefined}
+          onClick={() => {
+            void saveAsTemplate(quiz.id)
+              .unwrap()
+              .then(() => setNotice('Saved as a template for your company.'))
+              .catch(() => setNotice(null));
+          }}
+        >
+          Save as template
+        </button>
+        <button type="button" className="btn btn-quiet" onClick={() => setDialog('delete')}>
+          Delete draft
+        </button>
+      </div>
 
       <ConfirmDialog
         open={dialog === 'publish'}
@@ -791,14 +874,14 @@ export function Editor({
           them later, duplicate the quiz.
         </p>
         {leaks ? (
-          <p className="notice mt-3 text-sm">
+          <p className="notice mt-3 text-small">
             People see each mark as soon as they answer, so people can learn the answers by starting again.
             For a test with a pass mark, cancel and choose “Everything after you close the quiz”, or at least
             “Score only, when they hand in”.
           </p>
         ) : null}
         {fromTemplateAsIs ? (
-          <p className="notice mt-3 text-sm">
+          <p className="notice mt-3 text-small">
             The questions are a built-in template’s, unchanged: anyone may know the answers. You can publish
             anyway.
           </p>

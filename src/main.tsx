@@ -1,12 +1,6 @@
-import '@fontsource-variable/ibm-plex-sans/wdth.css';
-import '@fontsource/nanum-pen-script/latin-400.css';
+import '@fontsource-variable/rubik/wght.css';
 import './styles/zduno.css';
-import './styles/stamp.css';
-import './styles/shell.css';
-import './styles/states.css';
-import './styles/title-page.css';
-import './styles/marks.css';
-import './styles/office.css';
+import './styles/panel.css';
 import './styles/present.css';
 import './styles/print.css';
 import { setupListeners } from '@reduxjs/toolkit/query';

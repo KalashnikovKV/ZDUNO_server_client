@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { errorMessage, errorStatus, useMeQuery, type Theme } from '../api/api';
 import { ThemePreview, themeOf, useDocumentTheme } from '../lib/theme';
-import { CenteredSheet } from './CenteredSheet';
+import { TitlePage } from './TitlePage';
 
 /** Why the sign-in page opened: set when a session ended while the panel was in use. */
 export interface SignInState {
@@ -22,7 +22,7 @@ export function RequireAuth({ children, passwordPage }: RequireAuthProps) {
   const [preview, setPreview] = useState<Theme | null>(null);
   useDocumentTheme(me && !error ? (preview ?? themeOf(me.company)) : undefined);
 
-  if (isLoading) return <CenteredSheet title="Opening ZDUNO…" busy />;
+  if (isLoading) return <TitlePage title="Opening ZDUNO…" busy />;
   if (errorStatus(error) === 401) {
     const next =
       location.pathname === '/' ? '' : `?next=${encodeURIComponent(location.pathname + location.search)}`;
@@ -36,12 +36,12 @@ export function RequireAuth({ children, passwordPage }: RequireAuthProps) {
   }
   if (error || !me) {
     return (
-      <CenteredSheet title="ZDUNO is not answering">
-        <p className="text-graphite-soft">{errorMessage(error)}</p>
+      <TitlePage title="ZDUNO is not answering">
+        <p className="text-ink-soft">{errorMessage(error)}</p>
         <button type="button" className="btn btn-secondary mt-6" onClick={() => void refetch()}>
           Try again
         </button>
-      </CenteredSheet>
+      </TitlePage>
     );
   }
   if (me.user.mustChangePassword && !passwordPage) return <Navigate to="/set-password" replace />;

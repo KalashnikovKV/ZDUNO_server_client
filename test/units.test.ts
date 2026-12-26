@@ -297,7 +297,7 @@ describe('the activity log in words', () => {
     ).toBe('Olga changed how long answer sheets are kept from 365 days to 30 days.');
     expect(
       say({ action: 'company.update', target: null, details: { theme: { from: 'teal', to: 'plum' } } }),
-    ).toBe('Olga changed the sheet colour from Teal to Plum.');
+    ).toBe('Olga changed the company colour from Mint to Lilac.');
     expect(say({ action: 'quiz.publish', target: QUIZ })).toBe('Olga published “Fire safety drill”.');
     expect(say({ action: 'quiz.close', target: QUIZ })).toBe('Olga closed “Fire safety drill”.');
     expect(say({ action: 'template.delete', target: QUIZ })).toBe(
@@ -356,7 +356,7 @@ describe('the activity log in words', () => {
         details: { name: { from: 'A', to: 'B' }, theme: { from: 'form', to: 'mint' } },
       }),
     ).toBe(
-      'Olga changed the company settings. | Name: from “A” to “B”. | Sheet colour: from Form green to mint.',
+      'Olga changed the company settings. | Name: from “A” to “B”. | Company colour: from Yellow to mint.',
     );
   });
 

@@ -12,6 +12,10 @@ export function duration(seconds: number): string {
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
+/** A clock as the participant's screen shows it: "5:00". */
+export const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
 /** "Today, 14:05", "Yesterday, 09:12" or "3 Dec 2026". */
 export function when(iso: string, now = new Date()): string {
   const date = new Date(iso);

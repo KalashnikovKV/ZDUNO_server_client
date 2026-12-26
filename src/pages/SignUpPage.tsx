@@ -23,8 +23,6 @@ export function SignUpPage() {
   if (!loadingOptions && options && !options.allowSignup) {
     return (
       <TitlePage
-        form="Z-1"
-        name="Company account"
         title="Accounts are created by owners"
         lead="Ask the owner of your company account to add you in Team."
       >
@@ -36,12 +34,7 @@ export function SignUpPage() {
   }
 
   return (
-    <TitlePage
-      form="Z-1"
-      name="Company account"
-      title="Create a company account"
-      lead="You become its owner and can invite teammates later."
-    >
+    <TitlePage title="Create a company account" lead="You become its owner and can invite teammates later.">
       <form
         className="mt-6 grid gap-5"
         noValidate
@@ -117,9 +110,9 @@ export function SignUpPage() {
           {isLoading ? 'Creating…' : 'Create account'}
         </button>
       </form>
-      <p className="mt-6 text-sm text-graphite-soft">
+      <p className="mt-6 text-small text-ink-soft">
         Already have an account?{' '}
-        <Link to="/sign-in" className="font-medium text-form-strong underline underline-offset-2">
+        <Link to="/sign-in" className="font-medium text-ink underline underline-offset-2">
           Sign in
         </Link>
         .

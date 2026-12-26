@@ -8,7 +8,7 @@ import { defineConfig, type Plugin } from 'vite';
 const api = process.env.ZDUNO_API ?? 'http://127.0.0.1:3300';
 
 /**
- * Preloads the Latin IBM Plex Sans file (width axis), the one every page needs first: the browser
+ * Preloads the Latin Rubik file, the one every page needs first: the browser
  * finds it only after the CSS otherwise, and the text flashes in the fallback font.
  */
 function preloadLatinFont(): Plugin {
@@ -19,7 +19,7 @@ function preloadLatinFont(): Plugin {
       order: 'post',
       handler(_html, context) {
         const file = Object.keys(context.bundle ?? {}).find((name) =>
-          /ibm-plex-sans-latin-wdth-normal[^/]*\.woff2$/.test(name),
+          /rubik-latin-wght-normal[^/]*\.woff2$/.test(name),
         );
         if (!file) return [];
         return [

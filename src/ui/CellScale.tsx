@@ -2,7 +2,7 @@
 type CellFill = 'full' | 'half' | 'empty';
 
 /**
- * Ten cells for a share from 0 to 100. Any share above zero shows at least half a cell and anything
+ * Ten bubbles for a share from 0 to 100. Any share above zero shows at least half a cell and anything
  * short of 100 % leaves part of a cell blank, so a few answers or one missing answer stay visible.
  */
 function cellFills(percent: number | null): CellFill[] {
@@ -16,7 +16,7 @@ function cellFills(percent: number | null): CellFill[] {
 }
 
 /**
- * A printed scale of ten cells, filled in graphite by share. With a `label` it is one image the screen
+ * Ten bubbles filled by share. With a `label` it is one image the screen
  * reader names in words; without one it is decoration beside a number that is already read out.
  */
 export function CellScale({

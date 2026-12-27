@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect } from 'react';
-import type { Company, Theme } from '../api/api';
+import type { Company, Theme } from '../api/types';
 
 /** The grounds a company may choose, in the order the account page offers them (DESIGN.md). The
  * values are the names the API stores. */

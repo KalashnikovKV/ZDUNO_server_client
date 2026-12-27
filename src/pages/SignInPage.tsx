@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { errorMessage, useMeQuery, useOptionsQuery, useSignInMutation } from '../api/api';
+import { useMeQuery, useOptionsQuery, useSignInMutation } from '../api/api';
+import { errorMessage } from '../api/errors';
 import type { SignInState } from '../components/RequireAuth';
 import { TitlePage } from '../components/TitlePage';
 import { useFormCheck } from '../lib/formCheck';
@@ -8,6 +9,7 @@ import { safeNext } from '../lib/navigation';
 import { Field } from '../ui/Field';
 import { PasswordInput } from '../ui/PasswordInput';
 import { useDocumentTitle } from '../lib/title';
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 export function SignInPage() {
   useDocumentTitle('Sign in · ZDUNO');
@@ -67,11 +69,7 @@ export function SignInPage() {
             required
           />
         </Field>
-        {error ? (
-          <p role="alert" className="notice" data-tone="error">
-            {errorMessage(error)}
-          </p>
-        ) : null}
+        {error ? <ErrorNotice>{errorMessage(error)}</ErrorNotice> : null}
         <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>
           {isLoading ? 'Signing in…' : 'Sign in'}
         </button>

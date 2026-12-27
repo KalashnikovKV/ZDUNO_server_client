@@ -1,4 +1,4 @@
-import type { Feedback, QuizStatus } from '../api/api';
+import type { Feedback, QuizStatus } from '../api/types';
 
 /** The choices in the editor, each with what participants then see. */
 export const FEEDBACK_OPTIONS: readonly { value: Feedback; label: string; hint: string }[] = [
@@ -27,13 +27,20 @@ export const FEEDBACK_OPTIONS: readonly { value: Feedback; label: string; hint: 
 export const answersCanLeak = (feedback: Feedback, passPercent: number | null) =>
   feedback === 'instant' && passPercent !== null;
 
+/**
+ * True while participants have to wait for their scores. What the whole room can see, the presenter
+ * screen, must then wait too: the server hides the scores from everyone who took the quiz.
+ */
+export const scoresWait = (feedback: Feedback, status: QuizStatus) =>
+  feedback === 'after_close' && status !== 'closed';
+
 /** The line on a published quiz's page saying what participants see and when. */
 export function feedbackInWords(feedback: Feedback, status: QuizStatus): string {
   if (feedback === 'instant') return 'People see each mark as soon as they mark an answer.';
   if (feedback === 'on_hand_in') {
     return 'People see their score when they hand in, but not which answers were right.';
   }
-  return status === 'closed'
-    ? 'People can now see their score and marks: the quiz is closed.'
-    : 'People see their score and marks once you close the quiz.';
+  return scoresWait(feedback, status)
+    ? 'People see their score and marks once you close the quiz.'
+    : 'People can now see their score and marks: the quiz is closed.';
 }

@@ -111,12 +111,12 @@ npm run dev          # http://localhost:5174, /api проксируется на
 
 ## Разработка
 
-| Команда                              | Что делает                                      |
-| ------------------------------------ | ----------------------------------------------- |
-| `npm test`                           | 146 тестов: вход, редактор, результаты, команда |
-| `npm run lint` · `npm run typecheck` | ESLint, TypeScript                              |
-| `npm run format`                     | проверка Prettier                               |
-| `npm run build`                      | сборка в `dist/`                                |
+| Команда                              | Что делает                                     |
+| ------------------------------------ | ---------------------------------------------- |
+| `npm test`                           | 153 теста: вход, редактор, результаты, команда |
+| `npm run lint` · `npm run typecheck` | ESLint, TypeScript                             |
+| `npm run format`                     | проверка Prettier                              |
+| `npm run build`                      | сборка в `dist/`                               |
 
 <details>
 <summary><b>Структура кода</b></summary>
@@ -125,13 +125,14 @@ npm run dev          # http://localhost:5174, /api проксируется на
 src/
 ├── pages/        вход, список квизов, квиз, проектор, лист участника, шаблоны, команда, журнал, аккаунт
 ├── components/   Editor — редактор, его части: QuizSettings, QuestionNav, QuestionEditor, EditorMessages
-│                 Overview, Results, AnswerTally — опубликованный квиз; Shell, RequireAuth — каркас
+│                 Overview, Results, ResultsTable, HardestQuestions — опубликованный квиз
+│                 MemberDialog, CompanySettings — команда и компания; Shell, RequireAuth — каркас
 ├── lib/          draft.ts, draftEditor.ts — черновик: правки, сохранение, публикация
 │                 questionList.ts, problemReveal.ts — порядок вопросов и показ недописанного
 │                 formCheck (ошибки под полем), navigation (safeNext), theme, mode, activity, ranking
-├── api/          api.ts — все эндпоинты RTK Query
+├── api/          api.ts — все эндпоинты RTK Query, types.ts — форматы, errors.ts — ошибки словами
 ├── ui/           Logo, Mark, CodeBoxes, Field, ConfirmDialog — общие с приложением участника;
-│                 OptionBubble, ChoiceBubbles, QrCode, StatusDot, Figures — только здесь
+│                 ErrorNotice, OptionBubble, ChoiceBubbles, QrCode, Figures — только здесь
 └── styles/       zduno.css — токены и классы дизайн-системы; panel, present, print
 nginx/            конфиг и заголовки безопасности для образа
 test/             panel.test.tsx — сценарии, figures, title, units; api-mock.ts — тексты API

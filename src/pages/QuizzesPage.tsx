@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { Loading } from '../ui/Loading';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
-import { errorMessage, useQuizzesQuery, type QuizStatus, type QuizSummary } from '../api/api';
+import { useQuizzesQuery } from '../api/api';
+import { errorMessage } from '../api/errors';
+import type { QuizStatus, QuizSummary } from '../api/types';
 import { PageSheet } from '../components/PageSheet';
 import { duration, plural, when } from '../lib/format';
 import { matchesSearch } from '../lib/search';
@@ -9,6 +11,7 @@ import { ChoiceBubbles } from '../ui/ChoiceBubbles';
 import { CodeBubbles } from '../ui/CodeBoxes';
 import { StatusDot } from '../ui/StatusDot';
 import { useDocumentTitle } from '../lib/title';
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 type Filter = 'all' | QuizStatus;
 
@@ -115,9 +118,7 @@ export function QuizzesPage() {
       </p>
 
       {error ? (
-        <p role="alert" className="notice mt-5" data-tone="error">
-          {errorMessage(error)}
-        </p>
+        <ErrorNotice className="mt-5">{errorMessage(error)}</ErrorNotice>
       ) : !quizzes || !shown ? (
         <Loading className="py-10" />
       ) : quizzes.length === 0 ? (

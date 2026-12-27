@@ -1,4 +1,4 @@
-import type { EditorQuestion, Feedback, QuizDetail } from '../api/api';
+import type { EditorQuestion, Feedback, QuizDetail } from '../api/types';
 import { cleanQuestions, withKeys, type DraftQuestion } from './editor';
 
 /** A quiz as it is being edited, before anything reaches the server. */

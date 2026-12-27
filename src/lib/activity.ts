@@ -1,4 +1,4 @@
-import type { AuditEvent, Theme } from '../api/api';
+import type { AuditEvent, Theme } from '../api/types';
 import { THEMES } from './theme';
 
 /** One entry of the activity log in words: who, then what they did; changes for company settings. */

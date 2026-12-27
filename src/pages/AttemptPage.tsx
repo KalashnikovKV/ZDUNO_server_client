@@ -1,12 +1,14 @@
 import { Link, useParams } from 'react-router-dom';
-import { api, errorMessage, errorStatus, useAttemptSheetQuery, type AttemptSheet } from '../api/api';
+import { api, useAttemptSheetQuery } from '../api/api';
+import { errorMessage, errorStatus } from '../api/errors';
+import type { AttemptSheet } from '../api/types';
 import { PageSheet } from '../components/PageSheet';
 import { duration, endedInWords, repeatSheet } from '../lib/format';
+import { isId } from '../lib/ids';
 import { Figures } from '../ui/Figures';
 import { Mark } from '../ui/Mark';
 import { OptionBubble } from '../ui/OptionBubble';
-
-const UUID = /^[0-9a-f-]{36}$/i;
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 /**
  * One participant's sheet as the organizer sees it: each question with the server's mark, what
@@ -15,8 +17,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
  */
 export function AttemptPage() {
   const { id = '', attemptId = '' } = useParams();
-  // The sheet id is checked by the server (400 → not found), the quiz id here like QuizPage.
-  const valid = UUID.test(id) && attemptId !== '';
+  const valid = isId(id) && isId(attemptId);
   const args = { quizId: id, attemptId };
   // While they are still answering, follow along like the results table does.
   const answering = api.endpoints.attemptSheet.useQueryState(args, { skip: !valid }).data?.attempt.inProgress;
@@ -44,11 +45,7 @@ export function AttemptPage() {
     );
   }
   if (error && !data) {
-    return (
-      <p role="alert" className="notice" data-tone="error">
-        {errorMessage(error)}
-      </p>
-    );
+    return <ErrorNotice>{errorMessage(error)}</ErrorNotice>;
   }
   if (isLoading || !data) return <p className="text-ink-soft">Loading the sheet…</p>;
 

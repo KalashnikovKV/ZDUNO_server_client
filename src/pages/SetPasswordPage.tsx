@@ -10,7 +10,7 @@ export function SetPasswordPage() {
   return (
     <TitlePage
       title="Set your own password"
-      lead="The password you received works once. Set your own to continue."
+      lead="The password you received is temporary. Set your own to continue."
     >
       <div className="mt-6">
         <PasswordForm

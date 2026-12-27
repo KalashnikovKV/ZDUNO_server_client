@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { AuditEvent, AuditPage } from '../src/api/api';
+import type { AuditEvent, AuditPage } from '../src/api/types';
 
 type Handler = (request: Request) => Response | Promise<Response>;
 
@@ -45,5 +45,29 @@ export const OWNER_RESET_FORBIDDEN = {
   error: {
     code: 'owner_reset_forbidden',
     message: 'Owners change their own password in Account. Make them an editor first if you must reset it.',
+  },
+};
+
+/** POST /api/quizzes and the ways to copy one, when the company has as many as it can keep. */
+export const QUIZ_LIMIT = {
+  error: {
+    code: 'quiz_limit',
+    message: 'Your company has 500 quizzes, the most it can keep. Delete one you no longer need first.',
+  },
+};
+
+/** POST /api/quizzes/:id/save-as-template, the same for templates. */
+export const TEMPLATE_LIMIT = {
+  error: {
+    code: 'template_limit',
+    message: 'Your company has 200 templates, the most it can keep. Delete one you no longer need first.',
+  },
+};
+
+/** Saving or publishing a quiz a colleague has published meanwhile. */
+export const QUIZ_LOCKED = {
+  error: {
+    code: 'quiz_locked',
+    message: 'Published quizzes are locked. Duplicate the quiz to change it.',
   },
 };

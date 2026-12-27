@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { QuestionType } from '../api/api';
+import type { QuestionType } from '../api/types';
 import { blankQuestion, MAX_QUESTIONS, move, newKey, type DraftQuestion } from './editor';
 
 /** Where focus goes once the list has changed under it. */

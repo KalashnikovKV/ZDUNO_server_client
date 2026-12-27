@@ -1,4 +1,4 @@
-import type { EndedBy } from '../api/api';
+import type { EndedBy } from '../api/types';
 
 /** 300 → "5 min", 90 → "1 min 30 s", 45 → "45 s" */
 export function duration(seconds: number): string {

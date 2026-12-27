@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { errorDetails, errorMessage, useMeQuery, useOptionsQuery, useSignUpMutation } from '../api/api';
+import { useMeQuery, useOptionsQuery, useSignUpMutation } from '../api/api';
+import { errorDetails, errorMessage } from '../api/errors';
 import { TitlePage } from '../components/TitlePage';
 import { useFormCheck } from '../lib/formCheck';
 import { Field } from '../ui/Field';
 import { PasswordInput } from '../ui/PasswordInput';
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 export function SignUpPage() {
   const navigate = useNavigate();
@@ -101,11 +103,7 @@ export function SignUpPage() {
             autoComplete="new-password"
           />
         </Field>
-        {error && !errorDetails(error).length ? (
-          <p role="alert" className="notice" data-tone="error">
-            {errorMessage(error)}
-          </p>
-        ) : null}
+        {error && !errorDetails(error).length ? <ErrorNotice>{errorMessage(error)}</ErrorNotice> : null}
         <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>
           {isLoading ? 'Creating…' : 'Create account'}
         </button>

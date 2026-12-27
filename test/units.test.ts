@@ -17,7 +17,7 @@ import { safeNext } from '../src/lib/navigation';
 import { problemOf } from '../src/lib/formCheck';
 import { handedIn } from '../src/lib/ranking';
 import { matchesSearch } from '../src/lib/search';
-import type { AttemptResult, AuditEvent } from '../src/api/api';
+import type { AttemptResult, AuditEvent } from '../src/api/types';
 import { auditEvent } from './api-mock';
 
 const choice = (type: 'single' | 'multiple', marks: boolean[]): DraftQuestion => ({

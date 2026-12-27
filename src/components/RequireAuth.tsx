@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { errorMessage, errorStatus, useMeQuery, type Theme } from '../api/api';
+import { useMeQuery } from '../api/api';
+import { errorMessage, errorStatus } from '../api/errors';
+import type { Theme } from '../api/types';
 import { ThemePreview, themeOf, useDocumentTheme } from '../lib/theme';
 import { TitlePage } from './TitlePage';
 

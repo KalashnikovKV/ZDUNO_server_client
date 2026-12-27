@@ -1,5 +1,5 @@
 import { useState, type FormEventHandler, type RefObject } from 'react';
-import { ID_LABEL_MAX } from '../api/api';
+import { ID_LABEL_MAX } from '../api/types';
 import { withPassMark } from '../lib/draft';
 import type { DraftEditor } from '../lib/draftEditor';
 import { answersCanLeak, FEEDBACK_OPTIONS } from '../lib/feedback';

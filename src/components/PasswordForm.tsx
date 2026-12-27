@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { errorDetails, errorMessage, useChangePasswordMutation } from '../api/api';
+import { useChangePasswordMutation } from '../api/api';
+import { errorDetails, errorMessage } from '../api/errors';
 import { useFormCheck } from '../lib/formCheck';
 import { Field } from '../ui/Field';
 import { PasswordInput } from '../ui/PasswordInput';
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 interface PasswordFormProps {
   currentLabel: string;
@@ -87,11 +89,7 @@ export function PasswordForm({ currentLabel, submitLabel, onDone }: PasswordForm
           required
         />
       </Field>
-      {error && !detail ? (
-        <p role="alert" className="notice" data-tone="error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
+      {error && !detail ? <ErrorNotice>{errorMessage(error)}</ErrorNotice> : null}
       {isSuccess ? (
         <p role="status" className="notice">
           Password changed.

@@ -1,4 +1,4 @@
-import type { QuizResults } from '../api/api';
+import type { QuizResults } from '../api/types';
 import type { ReactNode } from 'react';
 import { clip, plural } from '../lib/format';
 import { CellScale } from '../ui/CellScale';

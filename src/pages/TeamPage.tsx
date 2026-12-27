@@ -1,26 +1,15 @@
 import { useState } from 'react';
-import { Loading } from '../ui/Loading';
-import {
-  errorDetails,
-  errorMessage,
-  notOwnerAnyMore,
-  ownerResetRefused,
-  useAddMemberMutation,
-  useMeQuery,
-  useRemoveMemberMutation,
-  useResetPasswordMutation,
-  useTeamQuery,
-  useUpdateMemberMutation,
-  type Member,
-  type Role,
-} from '../api/api';
+import { useMeQuery, useTeamQuery } from '../api/api';
+import { errorMessage } from '../api/errors';
+import type { Role } from '../api/types';
+import { AddMember } from '../components/AddMember';
+import { MemberDialog, type Handout, type MemberQuestion } from '../components/MemberDialog';
 import { PageSheet } from '../components/PageSheet';
-import { useFormCheck } from '../lib/formCheck';
 import { useOwnerRefusal } from '../lib/ownerRefusal';
-import { ConfirmDialog } from '../ui/ConfirmDialog';
-import { CopyButton } from '../ui/CopyButton';
-import { Field } from '../ui/Field';
 import { useDocumentTitle } from '../lib/title';
+import { CopyButton } from '../ui/CopyButton';
+import { ErrorNotice } from '../ui/ErrorNotice';
+import { Loading } from '../ui/Loading';
 
 const ROLE_LABEL: Record<Role, string> = { owner: 'Owner', editor: 'Editor' };
 
@@ -29,17 +18,11 @@ export function TeamPage() {
   const { data: me } = useMeQuery();
   const { data: team, error, isLoading } = useTeamQuery();
   const owner = me?.user.role === 'owner';
-  const [handout, setHandout] = useState<{ name: string; email: string; password: string } | null>(null);
-  const [toRemove, setToRemove] = useState<Member | null>(null);
-  // Whose password was reset last, for the message when the server refuses it.
-  const [resetFor, setResetFor] = useState<Member | null>(null);
-  const [update, updating] = useUpdateMemberMutation();
-  const [reset, resetting] = useResetPasswordMutation();
-  const [remove, removing] = useRemoveMemberMutation();
+  const [handout, setHandout] = useState<Handout | null>(null);
+  const [question, setQuestion] = useState<MemberQuestion | null>(null);
   // An owner action refused because another owner made this person an editor meanwhile: the
   // page is read again (the owner controls go away) and says why.
   const { refused, handle: onRefused } = useOwnerRefusal();
-  const rowError = [updating.error, resetting.error].find((e) => e && !notOwnerAnyMore(e));
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
@@ -54,8 +37,8 @@ export function TeamPage() {
         {handout ? (
           <div className="notice mt-5" role="status">
             <p>
-              Give {handout.name} this one-time password. They sign in with {handout.email} and choose their
-              own.
+              Give {handout.name} this temporary password. They sign in with {handout.email} within 7 days and
+              choose their own.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <code className="rounded-xl border border-line bg-surface px-3 py-1.5 text-xl font-semibold tracking-wide">
@@ -69,24 +52,15 @@ export function TeamPage() {
           </div>
         ) : null}
         {refused ? (
-          <p role="alert" className="notice mt-5" data-tone="error">
+          <ErrorNotice className="mt-5">
             {owner
               ? refused
               : 'Another owner has made you an editor, so this was not done. Owners add teammates, reset passwords and change roles.'}
-          </p>
-        ) : rowError ? (
-          <p role="alert" className="notice mt-5" data-tone="error">
-            {ownerResetRefused(rowError)
-              ? // Someone made them an owner after this page opened; the list is read again.
-                `${resetFor?.name ?? 'This teammate'} is an owner now, and owners change their own password in Account. Make them an editor first if you must reset it.`
-              : errorMessage(rowError)}
-          </p>
+          </ErrorNotice>
         ) : null}
 
         {error ? (
-          <p role="alert" className="notice mt-5" data-tone="error">
-            {errorMessage(error)}
-          </p>
+          <ErrorNotice className="mt-5">{errorMessage(error)}</ErrorNotice>
         ) : isLoading || !team ? (
           <Loading />
         ) : (
@@ -122,11 +96,8 @@ export function TeamPage() {
                         id={`role-${member.id}`}
                         className="input w-auto py-1.5"
                         value={member.role}
-                        onChange={(event) =>
-                          void update({ id: member.id, role: event.target.value as Role })
-                            .unwrap()
-                            .catch(onRefused)
-                        }
+                        // Shows the current role until the dialog is confirmed.
+                        onChange={() => setQuestion({ action: 'role', member })}
                       >
                         <option value="editor">Editor</option>
                         <option value="owner">Owner</option>
@@ -136,19 +107,7 @@ export function TeamPage() {
                         <button
                           type="button"
                           className="btn btn-quiet max-sm:px-0!"
-                          onClick={() => {
-                            setResetFor(member);
-                            void reset(member.id)
-                              .unwrap()
-                              .then((r) =>
-                                setHandout({
-                                  name: member.name,
-                                  email: member.email,
-                                  password: r.temporaryPassword,
-                                }),
-                              )
-                              .catch(onRefused);
-                          }}
+                          onClick={() => setQuestion({ action: 'reset', member })}
                         >
                           Reset password
                         </button>
@@ -156,7 +115,7 @@ export function TeamPage() {
                       <button
                         type="button"
                         className="btn btn-quiet max-sm:px-0!"
-                        onClick={() => setToRemove(member)}
+                        onClick={() => setQuestion({ action: 'remove', member })}
                       >
                         Remove
                       </button>
@@ -173,117 +132,12 @@ export function TeamPage() {
 
       {owner ? <AddMember onAdded={setHandout} onRefused={onRefused} /> : null}
 
-      <ConfirmDialog
-        open={toRemove !== null}
-        title={`Remove ${toRemove?.name ?? ''}?`}
-        confirmLabel="Remove from team"
-        tone="danger"
-        busy={removing.isLoading}
-        error={removing.error && !notOwnerAnyMore(removing.error) ? errorMessage(removing.error) : undefined}
-        onCancel={() => setToRemove(null)}
-        onConfirm={() => {
-          if (!toRemove) return;
-          void remove(toRemove.id)
-            .unwrap()
-            .then(() => setToRemove(null))
-            .catch((error: unknown) => {
-              if (onRefused(error)) setToRemove(null);
-            });
-        }}
-      >
-        They are signed out at once. Quizzes they made stay with the company.
-      </ConfirmDialog>
+      <MemberDialog
+        question={question}
+        onClose={() => setQuestion(null)}
+        onHandout={setHandout}
+        onRefused={onRefused}
+      />
     </div>
-  );
-}
-
-function AddMember({
-  onAdded,
-  onRefused,
-}: {
-  onAdded: (handout: { name: string; email: string; password: string }) => void;
-  /** True when the server refused because the caller is no longer an owner; the page explains it. */
-  onRefused: (error: unknown) => boolean;
-}) {
-  const [add, { isLoading, error, reset }] = useAddMemberMutation();
-  const [form, setForm] = useState({ name: '', email: '', role: 'editor' as Role });
-  const { problems, check, clear } = useFormCheck();
-  const fieldError = (path: string) =>
-    problems[`member-${path}`] ?? errorDetails(error).find((d) => d.path === path)?.message;
-
-  return (
-    <section className="mt-12" aria-labelledby="add-title">
-      <header className="pb-4 pt-6">
-        <h2 id="add-title" className="text-heading">
-          Add a teammate
-        </h2>
-        <p className="text-ink-soft">
-          ZDUNO does not send email: you hand over a one-time password yourself.
-        </p>
-      </header>
-      <form
-        className="grid gap-4 py-6 md:grid-cols-[1fr_1fr_9rem_auto] md:items-start"
-        noValidate
-        onChange={(event) => {
-          clear(event);
-          if (error) reset();
-        }}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!check(event.currentTarget)) return;
-          void add(form)
-            .unwrap()
-            .then((result) => {
-              onAdded({
-                name: result.user.name,
-                email: result.user.email,
-                password: result.temporaryPassword,
-              });
-              setForm({ name: '', email: '', role: 'editor' });
-            })
-            .catch(onRefused);
-        }}
-      >
-        <Field id="member-name" label="Name" error={fieldError('name')}>
-          <input
-            id="member-name"
-            className="input"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            maxLength={80}
-            required
-          />
-        </Field>
-        <Field id="member-email" label="Work email" error={fieldError('email')}>
-          <input
-            id="member-email"
-            type="email"
-            className="input"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            required
-          />
-        </Field>
-        <Field id="member-role" label="Role">
-          <select
-            id="member-role"
-            className="input"
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value as Role })}
-          >
-            <option value="editor">Editor</option>
-            <option value="owner">Owner</option>
-          </select>
-        </Field>
-        <button type="submit" className="btn btn-primary md:mt-[1.6rem]" disabled={isLoading}>
-          Add teammate
-        </button>
-        {error && !errorDetails(error).length && !notOwnerAnyMore(error) ? (
-          <p role="alert" className="notice md:col-span-4" data-tone="error">
-            {errorMessage(error)}
-          </p>
-        ) : null}
-      </form>
-    </section>
   );
 }

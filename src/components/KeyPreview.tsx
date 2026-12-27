@@ -1,4 +1,4 @@
-import type { EditorQuestion } from '../api/api';
+import type { EditorQuestion } from '../api/types';
 import { OptionBubble } from '../ui/OptionBubble';
 
 /** A read-only answer key: right options filled in, accepted typed answers listed. */

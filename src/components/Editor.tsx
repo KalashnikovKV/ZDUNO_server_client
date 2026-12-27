@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useBlocker, useNavigate } from 'react-router-dom';
-import { errorMessage, useDeleteQuizMutation, type QuizDetail } from '../api/api';
+import { useDeleteQuizMutation } from '../api/api';
+import { errorMessage } from '../api/errors';
+import type { QuizDetail } from '../api/types';
 import { useDraftEditor } from '../lib/draftEditor';
 import { QUESTION_TYPES } from '../lib/editor';
 import { answersCanLeak } from '../lib/feedback';

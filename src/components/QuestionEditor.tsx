@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { QuestionType } from '../api/api';
+import type { QuestionType } from '../api/types';
 import {
   changeType,
   MAX_OPTIONS,

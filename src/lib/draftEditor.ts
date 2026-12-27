@@ -1,15 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import {
-  errorCode,
-  errorDetails,
-  errorMessage,
-  errorStatus,
-  usePublishQuizMutation,
-  useSaveQuestionsMutation,
-  useUpdateQuizMutation,
-  type AnyError,
-  type QuizDetail,
-} from '../api/api';
+import { usePublishQuizMutation, useSaveQuestionsMutation, useUpdateQuizMutation } from '../api/api';
+import { errorCode, errorDetails, errorMessage, errorStatus, type AnyError } from '../api/errors';
+import type { QuizDetail } from '../api/types';
 import {
   draftOf,
   questionsDiffer,

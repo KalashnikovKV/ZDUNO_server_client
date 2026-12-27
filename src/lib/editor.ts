@@ -1,4 +1,4 @@
-import type { EditorQuestion, QuestionType } from '../api/api';
+import type { EditorQuestion, QuestionType } from '../api/types';
 
 export const MAX_QUESTIONS = 100;
 export const MAX_OPTIONS = 10;

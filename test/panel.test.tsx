@@ -3,11 +3,21 @@ import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, type AttemptSheet, type Profile, type QuizDetail, type QuizResults } from '../src/api/api';
+import { api } from '../src/api/api';
+import type { AttemptSheet, Profile, QuizDetail, QuizResults } from '../src/api/types';
 import { storedMode } from '../src/lib/mode';
 import { routes } from '../src/routes';
 import { makeStore } from '../src/store';
-import { auditEvent, auditPage, json, mockApi, OWNER_RESET_FORBIDDEN } from './api-mock';
+import {
+  auditEvent,
+  auditPage,
+  json,
+  mockApi,
+  OWNER_RESET_FORBIDDEN,
+  QUIZ_LIMIT,
+  QUIZ_LOCKED,
+  TEMPLATE_LIMIT,
+} from './api-mock';
 
 const ME: Profile = {
   user: { id: 'u1', email: 'olga@acme.test', name: 'Olga', role: 'owner', mustChangePassword: false },
@@ -15,6 +25,9 @@ const ME: Profile = {
   participantAppUrl: 'http://quiz.test',
 };
 const QUIZ_ID = '33333333-3333-4333-8333-333333333333';
+/** Bea's sheet and Pat's in liveResults(). */
+const BEA_ID = 'aaaaaaaa-0001-4000-8000-000000000001';
+const PAT_ID = 'aaaaaaaa-0002-4000-8000-000000000002';
 
 function quiz(overrides: Partial<QuizDetail> = {}): QuizDetail {
   return {
@@ -800,6 +813,7 @@ function liveResults(): QuizResults {
       participants: 2,
       finished: 1,
       inProgress: 1,
+      full: false,
       erased: 0,
       averagePercent: 100,
       bestScore: 2,
@@ -839,7 +853,7 @@ function liveResults(): QuizResults {
     ],
     attempts: [
       {
-        id: 'a1',
+        id: BEA_ID,
         rank: 1,
         participantName: 'Bea',
         participantId: null,
@@ -859,7 +873,7 @@ function liveResults(): QuizResults {
         marks: [true, true],
       },
       {
-        id: 'a2',
+        id: PAT_ID,
         rank: 2,
         participantName: 'Pat',
         participantId: null,
@@ -946,8 +960,8 @@ describe('a live quiz', () => {
     const table = await screen.findByRole('table', { name: /ranked/ });
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows.map((row) => within(row).getByRole('link').getAttribute('href'))).toEqual([
-      `/quizzes/${QUIZ_ID}/sheets/a1`,
-      `/quizzes/${QUIZ_ID}/sheets/a2`,
+      `/quizzes/${QUIZ_ID}/sheets/${BEA_ID}`,
+      `/quizzes/${QUIZ_ID}/sheets/${PAT_ID}`,
     ]);
     expect(within(rows[0]!).getByRole('link', { name: 'Open Bea’s sheet' })).toBeInTheDocument();
     // Until the status column has room (md), each name carries its status underneath.
@@ -1099,13 +1113,13 @@ describe('one participant’s sheet', () => {
       'GET /api/auth/me': () => json(200, ME),
       [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
-      [`GET /api/quizzes/${QUIZ_ID}/attempts/a1`]: () => json(200, beaSheet()),
+      [`GET /api/quizzes/${QUIZ_ID}/attempts/${BEA_ID}`]: () => json(200, beaSheet()),
     });
     const router = renderAt(`/quizzes/${QUIZ_ID}`);
     await userEvent.click(await screen.findByRole('link', { name: 'Open Bea’s sheet' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Bea’s sheet' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(`/quizzes/${QUIZ_ID}/sheets/a1`);
+    expect(router.state.location.pathname).toBe(`/quizzes/${QUIZ_ID}/sheets/${BEA_ID}`);
     expect(screen.getByText(/Fire safety drill, handed in after 41 s/)).toBeInTheDocument();
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
     // "Correct", the word the results use for a right answer.
@@ -1138,9 +1152,9 @@ describe('one participant’s sheet', () => {
   it('marks each answer with a sign for the eye and words for everyone', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, ME),
-      [`GET /api/quizzes/${QUIZ_ID}/attempts/a1`]: () => json(200, beaSheet()),
+      [`GET /api/quizzes/${QUIZ_ID}/attempts/${BEA_ID}`]: () => json(200, beaSheet()),
     });
-    renderAt(`/quizzes/${QUIZ_ID}/sheets/a1`);
+    renderAt(`/quizzes/${QUIZ_ID}/sheets/${BEA_ID}`);
     const list = await screen.findByRole('list', { name: 'Answers' });
     const [first, second, third] = [...list.children] as HTMLElement[];
 
@@ -1167,7 +1181,7 @@ describe('one participant’s sheet', () => {
       'GET /api/auth/me': () => json(200, ME),
       [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
-      [`GET /api/quizzes/${QUIZ_ID}/attempts/a1`]: () => json(200, sheet),
+      [`GET /api/quizzes/${QUIZ_ID}/attempts/${BEA_ID}`]: () => json(200, sheet),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
     const bea = (await screen.findByRole('link', { name: 'Open Bea’s sheet' })).closest('tr')!;
@@ -1182,9 +1196,9 @@ describe('one participant’s sheet', () => {
     sheet.attempt = { ...sheet.attempt, inProgress: true, finishedAt: null, endedBy: null };
     mockApi({
       'GET /api/auth/me': () => json(200, ME),
-      [`GET /api/quizzes/${QUIZ_ID}/attempts/a1`]: () => json(200, sheet),
+      [`GET /api/quizzes/${QUIZ_ID}/attempts/${BEA_ID}`]: () => json(200, sheet),
     });
-    renderAt(`/quizzes/${QUIZ_ID}/sheets/a1`);
+    renderAt(`/quizzes/${QUIZ_ID}/sheets/${BEA_ID}`);
     expect(await screen.findByText(/still answering, 41 s so far/)).toBeInTheDocument();
     expect(screen.getByText('Not answered yet')).toBeInTheDocument();
     expect(screen.queryByText('No answer')).not.toBeInTheDocument();
@@ -1313,6 +1327,42 @@ describe('the presenter screen', () => {
     expect(screen.getByRole('status')).toHaveTextContent('1 of 2 handed in');
   });
 
+  it('keeps the scores off the wall until the people in the room may see theirs', async () => {
+    let results = liveResults();
+    results.quiz.feedback = 'after_close';
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, { ...liveQuiz(), feedback: 'after_close' }),
+      [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
+      [`POST /api/quizzes/${QUIZ_ID}/close`]: () => {
+        results = { ...results, quiz: { ...results.quiz, status: 'closed' } };
+        return json(200, { ...liveQuiz(), feedback: 'after_close', status: 'closed' });
+      },
+    });
+    renderAt(`/quizzes/${QUIZ_ID}/present`);
+    expect(await screen.findByText('Scores appear here after the quiz closes.')).toBeInTheDocument();
+    expect(await screen.findByText('1 of 2 handed in')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Top scores' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Bea')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close quiz' }));
+    const dialog = screen.getByRole('dialog', { name: 'Close this quiz?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close quiz' }));
+    expect(await screen.findByRole('region', { name: 'Top scores' })).toHaveTextContent('Bea');
+    expect(screen.queryByText('Scores appear here after the quiz closes.')).not.toBeInTheDocument();
+  });
+
+  it('asks the server for nothing when the address holds no quiz id', async () => {
+    const calls = mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      'GET /api/users': () => json(200, []),
+    });
+    renderAt('/quizzes/..%2Fusers/present');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Quiz not found.');
+    expect(screen.getByRole('link', { name: 'All quizzes' })).toHaveAttribute('href', '/quizzes');
+    expect(calls.map((call) => new URL(call.url).pathname)).toEqual(['/api/auth/me']);
+  });
+
   it('stops showing the code once the quiz is closed elsewhere', async () => {
     const results = liveResults();
     results.quiz.status = 'closed';
@@ -1335,8 +1385,8 @@ describe('removing a sheet from the results', () => {
       'GET /api/auth/me': () => json(200, ME),
       [`GET /api/quizzes/${QUIZ_ID}`]: () => json(200, liveQuiz()),
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results),
-      [`DELETE /api/quizzes/${QUIZ_ID}/attempts/a2`]: () => {
-        results = { ...results, attempts: results.attempts.filter((a) => a.id !== 'a2') };
+      [`DELETE /api/quizzes/${QUIZ_ID}/attempts/${PAT_ID}`]: () => {
+        results = { ...results, attempts: results.attempts.filter((a) => a.id !== PAT_ID) };
         return new Response(null, { status: 204 });
       },
     });
@@ -1354,7 +1404,7 @@ describe('removing a sheet from the results', () => {
     expect(screen.getByRole('button', { name: 'Remove Bea’s sheet' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'DELETE').map((c) => new URL(c.url).pathname)).toEqual([
-      `/api/quizzes/${QUIZ_ID}/attempts/a2`,
+      `/api/quizzes/${QUIZ_ID}/attempts/${PAT_ID}`,
     ]);
   });
 
@@ -1427,7 +1477,7 @@ describe('removing a sheet from the results', () => {
               error: { code: 'internal_error', message: 'Something went wrong on our side. Try again.' },
             })
           : json(200, liveResults()),
-      [`DELETE /api/quizzes/${QUIZ_ID}/attempts/a2`]: () => {
+      [`DELETE /api/quizzes/${QUIZ_ID}/attempts/${PAT_ID}`]: () => {
         failing = true;
         return new Response(null, { status: 204 });
       },
@@ -1460,6 +1510,7 @@ describe('removing a sheet from the results', () => {
       participants: 0,
       finished: 0,
       inProgress: 0,
+      full: false,
       erased: 0,
       averagePercent: null,
       bestScore: null,
@@ -1821,6 +1872,32 @@ describe('the company’s colour', () => {
     expect(html).not.toHaveAttribute('data-theme');
   });
 
+  it('stays on the page and says so when signing out did not reach the server', async () => {
+    let online = false;
+    let signedIn = true;
+    mockApi({
+      'GET /api/auth/me': () => (signedIn ? json(200, ME) : unauthorized()),
+      'GET /api/auth/options': () => json(200, { allowSignup: true }),
+      'POST /api/auth/logout': () => {
+        if (!online) throw new TypeError('Failed to fetch');
+        signedIn = false;
+        return new Response(null, { status: 204 });
+      },
+      'GET /api/quizzes': () => json(200, []),
+    });
+    const router = renderAt('/quizzes');
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    // The session lives on the server: a sign-in page here would promise what did not happen.
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You are still signed in on this device. No connection to ZDUNO. Check your internet and try again.',
+    );
+    expect(router.state.location.pathname).toBe('/quizzes');
+
+    online = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+  });
+
   it('treats an unknown colour from the server as the default green', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, { ...ME, company: { ...ME.company, theme: 'neon' } }),
@@ -1883,7 +1960,7 @@ describe('light or dark', () => {
 });
 
 describe('the team', () => {
-  it('hands the owner a one-time password for a new teammate', async () => {
+  it('hands the owner a temporary password for a new teammate', async () => {
     const calls = mockApi({
       'GET /api/auth/me': () => json(200, ME),
       'GET /api/users': () =>
@@ -2018,6 +2095,24 @@ describe('quiz actions on the live page', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(`/quizzes/${COPY_ID}`));
   });
 
+  it('says why the quiz cannot be copied when the company has its fill', async () => {
+    routes({ [`POST /api/quizzes/${QUIZ_ID}/duplicate`]: () => json(409, QUIZ_LIMIT) });
+    const router = renderAt(`/quizzes/${QUIZ_ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Duplicate to edit' }));
+    expect(await screen.findByText(QUIZ_LIMIT.error.message)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/quizzes/${QUIZ_ID}`);
+  });
+
+  it('tells the organizer when a live quiz takes nobody new', async () => {
+    const results = liveResults();
+    results.summary = { ...results.summary, full: true, participants: 5000 };
+    routes({ [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, results) });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    expect(await screen.findByText(/^This quiz has 5000 sheets/)).toHaveTextContent(
+      'nobody new can join. Whoever has started can finish. To let more people in, duplicate the quiz and publish the copy.',
+    );
+  });
+
   it('saves the quiz as a template for the company', async () => {
     routes({ [`POST /api/quizzes/${QUIZ_ID}/save-as-template`]: () => json(201, { id: 't9' }) });
     renderAt(`/quizzes/${QUIZ_ID}`);
@@ -2030,17 +2125,13 @@ describe('quiz actions on the live page', () => {
     mockApi({
       ...draftServer(oneQuestionDraft()),
       [`POST /api/quizzes/${QUIZ_ID}/save-as-template`]: () =>
-        refuse
-          ? json(409, {
-              error: { code: 'conflict', message: 'A company can hold 1000 templates. Delete one first.' },
-            })
-          : json(201, { id: 't9' }),
+        refuse ? json(409, TEMPLATE_LIMIT) : json(201, { id: 't9' }),
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
     const button = await screen.findByRole('button', { name: 'Save as template' });
     await userEvent.click(button);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The template was not saved. A company can hold 1000 templates. Delete one first.',
+      `The template was not saved. ${TEMPLATE_LIMIT.error.message}`,
     );
 
     refuse = false;
@@ -2134,9 +2225,7 @@ describe('editing a draft that changed elsewhere', () => {
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
       [`PATCH /api/quizzes/${QUIZ_ID}`]: () => {
         published = true;
-        return json(409, {
-          error: { code: 'quiz_locked', message: 'The quiz was published meanwhile. Reload the page.' },
-        });
+        return json(409, QUIZ_LOCKED);
       },
     });
     const quizReads = () => calls.filter((c) => c.method === 'GET' && c.url.endsWith(`/quizzes/${QUIZ_ID}`));
@@ -2161,7 +2250,7 @@ describe('editing a draft that changed elsewhere', () => {
       [`GET /api/quizzes/${QUIZ_ID}/results`]: () => json(200, liveResults()),
       [`POST /api/quizzes/${QUIZ_ID}/publish`]: () => {
         published = true;
-        return json(409, { error: { code: 'quiz_locked', message: 'The quiz is already published.' } });
+        return json(409, QUIZ_LOCKED);
       },
     });
     renderAt(`/quizzes/${QUIZ_ID}`);
@@ -2398,7 +2487,7 @@ describe('changing a password', () => {
     });
     const router = renderAt('/set-password');
     expect(
-      await screen.findByText('The password you received works once. Set your own to continue.'),
+      await screen.findByText('The password you received is temporary. Set your own to continue.'),
     ).toBeInTheDocument();
     await fill('Temporary password');
     await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
@@ -2427,16 +2516,61 @@ describe('managing the team', () => {
     });
     renderAt('/team');
     await userEvent.selectOptions(await screen.findByLabelText('Role of Ed'), 'Owner');
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    // Nothing is sent before the dialog is confirmed, and the list still shows the current role.
+    const promote = screen.getByRole('dialog', { name: 'Make Ed an owner?' });
+    expect(promote).toHaveTextContent('They can also make you an editor or remove you.');
+    expect(screen.getByLabelText('Role of Ed')).toHaveValue('editor');
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    await userEvent.click(within(promote).getByRole('button', { name: 'Make owner' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await calls.find((c) => c.method === 'PATCH')!.json()).toEqual({ role: 'owner' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Reset password' }));
+    const reset = screen.getByRole('dialog', { name: 'Reset Ed’s password?' });
+    expect(reset).toHaveTextContent('signed out everywhere at once');
+    expect(calls.some((c) => c.url.endsWith('/reset-password'))).toBe(false);
+    await userEvent.click(within(reset).getByRole('button', { name: 'Reset password' }));
     expect(await screen.findByText('wxyz-wxyz-wxyz-wxyz')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
     const dialog = screen.getByRole('dialog', { name: 'Remove Ed?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Remove from team' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
+  });
+
+  it('changes nothing when the owner thinks better of it', async () => {
+    const calls = mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      'GET /api/users': () => json(200, [OLGA, { ...ED, role: 'owner' }]),
+    });
+    renderAt('/team');
+    await userEvent.selectOptions(await screen.findByLabelText('Role of Ed'), 'Editor');
+    const demote = screen.getByRole('dialog', { name: 'Make Ed an editor?' });
+    await userEvent.click(within(demote).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Role of Ed')).toHaveValue('owner');
+    expect(calls.every((c) => c.method === 'GET')).toBe(true);
+  });
+
+  it('keeps the dialog open with the reason when a change fails, and forgets it next time', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, ME),
+      'GET /api/users': () => json(200, [OLGA, ED]),
+      'POST /api/users/u2/reset-password': () =>
+        json(429, { error: { code: 'too_many_requests', message: 'Too many requests. Wait 40 min.' } }),
+    });
+    renderAt('/team');
+    const open = () => userEvent.click(screen.getByRole('button', { name: 'Reset password' }));
+    await screen.findByText('Ed');
+    await open();
+    const dialog = screen.getByRole('dialog', { name: 'Reset Ed’s password?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reset password' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Too many requests. Wait 40 min.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await open();
+    expect(screen.getByRole('dialog', { name: 'Reset Ed’s password?' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('says when the email is already taken', async () => {
@@ -2478,6 +2612,7 @@ describe('managing the team', () => {
     });
     renderAt('/team');
     await userEvent.click(await screen.findByRole('button', { name: 'Reset password' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset password' }));
     expect(
       await screen.findByText(
         'Another owner has made you an editor, so this was not done. Owners add teammates, reset passwords and change roles.',
@@ -2861,9 +2996,9 @@ describe('asking for an ID as well as the name', () => {
     sheet.attempt = { ...sheet.attempt, participantId: '4411', sheetNumber: 2, sheetsByThisPerson: 2 };
     const calls = mockApi({
       'GET /api/auth/me': () => json(200, ME),
-      [`GET /api/quizzes/${QUIZ_ID}/attempts/a1`]: () => json(200, sheet),
+      [`GET /api/quizzes/${QUIZ_ID}/attempts/${BEA_ID}`]: () => json(200, sheet),
     });
-    renderAt(`/quizzes/${QUIZ_ID}/sheets/a1`);
+    renderAt(`/quizzes/${QUIZ_ID}/sheets/${BEA_ID}`);
     expect(
       await screen.findByText(
         (_, element) =>
@@ -3042,9 +3177,12 @@ describe('passwords of other owners', () => {
     });
     renderAt('/team');
     await userEvent.click(await screen.findByRole('button', { name: 'Reset password' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reset password' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Ed is an owner now, and owners change their own password in Account. Make them an editor first if you must reset it.',
     );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Reset password' })).not.toBeInTheDocument(),
     );

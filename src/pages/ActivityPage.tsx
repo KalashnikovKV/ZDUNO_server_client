@@ -1,17 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
-import {
-  api,
-  errorMessage,
-  notOwnerAnyMore,
-  useAuditInfiniteQuery,
-  useMeQuery,
-  type AuditEvent,
-} from '../api/api';
+import { api, useAuditInfiniteQuery, useMeQuery } from '../api/api';
+import { errorMessage, notOwnerAnyMore } from '../api/errors';
+import type { AuditEvent } from '../api/types';
 import { PageSheet } from '../components/PageSheet';
 import { clockTime, dayInWords, dayKey, eventInWords } from '../lib/activity';
 import { useDocumentTitle } from '../lib/title';
 import { Loading } from '../ui/Loading';
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 const WHAT_IS_LOGGED =
   'Changes to the team and the company, published, closed and deleted quizzes, removed answer sheets and CSV downloads.';
@@ -69,11 +65,11 @@ function ActivityLog({ meId }: { meId: string }) {
 
   if (error && !data) {
     return (
-      <p role="alert" className="notice mt-5" data-tone="error">
+      <ErrorNotice className="mt-5">
         {refused
           ? 'Another owner has made you an editor, so the activity log is closed to you.'
           : errorMessage(error)}
-      </p>
+      </ErrorNotice>
     );
   }
   if (isLoading || !data) return <Loading />;
@@ -102,9 +98,7 @@ function ActivityLog({ meId }: { meId: string }) {
         </section>
       ))}
       {error ? (
-        <p role="alert" className="notice mt-4" data-tone="error">
-          Could not load older entries. {errorMessage(error)}
-        </p>
+        <ErrorNotice className="mt-4">Could not load older entries. {errorMessage(error)}</ErrorNotice>
       ) : null}
       <div className="py-5">
         {hasNextPage ? (

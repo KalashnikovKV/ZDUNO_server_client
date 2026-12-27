@@ -1,4 +1,5 @@
-import { errorMessage, useSaveAsTemplateMutation } from '../api/api';
+import { useSaveAsTemplateMutation } from '../api/api';
+import { errorMessage } from '../api/errors';
 
 /** "Save as template" of the editor and of a published quiz: the request and what to say of it. */
 export function useTemplateSaver(quizId: string) {

@@ -4,6 +4,7 @@ import { MAX_QUESTIONS } from '../lib/editor';
 import { clip, plural } from '../lib/format';
 import type { QuestionList } from '../lib/questionList';
 import type { useTemplateSaver } from '../lib/templateSaver';
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 /** What has to be said about saving a draft: what blocks it, what failed, what can be undone. */
 export function EditorMessages({
@@ -42,7 +43,7 @@ export function EditorMessages({
         </div>
       ) : null}
       {conflict ? (
-        <div role="alert" className="notice mt-3 text-small" data-tone="error">
+        <ErrorNotice className="mt-3 text-small">
           <p>
             {conflict.published
               ? 'A colleague published this quiz meanwhile, so it can no longer be edited.'
@@ -64,26 +65,22 @@ export function EditorMessages({
                 ? 'Open the published quiz'
                 : 'Load the other version'}
           </button>
-        </div>
+        </ErrorNotice>
       ) : refusals.general ? (
-        <p role="alert" className="notice mt-3 text-small" data-tone="error">
-          {refusals.general}
-        </p>
+        <ErrorNotice className="mt-3 text-small">{refusals.general}</ErrorNotice>
       ) : refusals.other.length ? (
-        <div role="alert" className="notice mt-3 text-small" data-tone="error">
+        <ErrorNotice className="mt-3 text-small">
           {refusals.other.map((problem) => (
             <p key={problem}>{problem}</p>
           ))}
-        </div>
+        </ErrorNotice>
       ) : null}
       {template.notice ? (
         <p role="status" className="notice mt-3 text-small">
           {template.notice}
         </p>
       ) : template.error ? (
-        <p role="alert" className="notice mt-3 text-small" data-tone="error">
-          {template.error}
-        </p>
+        <ErrorNotice className="mt-3 text-small">{template.error}</ErrorNotice>
       ) : null}
       <div role="status">
         {deleted ? (

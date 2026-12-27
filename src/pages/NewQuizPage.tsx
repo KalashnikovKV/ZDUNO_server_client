@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { errorMessage, useCreateQuizMutation } from '../api/api';
+import { useCreateQuizMutation } from '../api/api';
+import { errorMessage } from '../api/errors';
 import { PageSheet } from '../components/PageSheet';
 import { TemplateList } from '../components/TemplateList';
 import { duration, TIME_LIMITS } from '../lib/format';
 import { Field } from '../ui/Field';
 import { useDocumentTitle } from '../lib/title';
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 export function NewQuizPage() {
   useDocumentTitle('New quiz · ZDUNO');
@@ -69,11 +71,7 @@ export function NewQuizPage() {
             Create draft
           </button>
         </form>
-        {error ? (
-          <p role="alert" className="notice mt-4 max-w-2xl" data-tone="error">
-            {errorMessage(error)}
-          </p>
-        ) : null}
+        {error ? <ErrorNotice className="mt-4 max-w-2xl">{errorMessage(error)}</ErrorNotice> : null}
       </section>
     </PageSheet>
   );

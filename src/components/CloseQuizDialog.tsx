@@ -1,4 +1,5 @@
-import { errorCode, errorMessage, useCloseQuizMutation } from '../api/api';
+import { useCloseQuizMutation } from '../api/api';
+import { errorCode, errorMessage, type AnyError } from '../api/errors';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 
 /**
@@ -36,7 +37,7 @@ export function CloseQuizDialog({
           .unwrap()
           .then(() => onDone(false))
           .catch((error: unknown) => {
-            if (errorCode(error as Parameters<typeof errorCode>[0]) !== 'not_live') return;
+            if (errorCode(error as AnyError) !== 'not_live') return;
             closing.reset();
             onDone(true);
           });

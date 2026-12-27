@@ -2,16 +2,17 @@ import { useState } from 'react';
 import { Loading } from '../ui/Loading';
 import { useNavigate } from 'react-router-dom';
 import {
-  errorMessage,
   useCreateFromTemplateMutation,
   useDeleteTemplateMutation,
   useTemplateQuery,
   useTemplatesQuery,
-  type TemplateSummary,
 } from '../api/api';
+import { errorMessage } from '../api/errors';
+import type { TemplateSummary } from '../api/types';
 import { duration, plural } from '../lib/format';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { KeyPreview } from './KeyPreview';
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 /**
  * Built-in and company templates: preview the answer key, start a quiz, delete your own.
@@ -27,21 +28,13 @@ export function TemplateList({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
   const navigate = useNavigate();
 
   if (error) {
-    return (
-      <p role="alert" className="notice mt-5" data-tone="error">
-        {errorMessage(error)}
-      </p>
-    );
+    return <ErrorNotice className="mt-5">{errorMessage(error)}</ErrorNotice>;
   }
   if (isLoading || !templates) return <Loading />;
 
   return (
     <>
-      {creating.error ? (
-        <p role="alert" className="notice mt-5" data-tone="error">
-          {errorMessage(creating.error)}
-        </p>
-      ) : null}
+      {creating.error ? <ErrorNotice className="mt-5">{errorMessage(creating.error)}</ErrorNotice> : null}
       <ul>
         {templates.map((template) => (
           <li key={template.id} className="border-b border-line py-4">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { QuizStatus } from '../api/api';
+import type { QuizStatus } from '../api/types';
 
 const LABEL: Record<QuizStatus, string> = { draft: 'Draft', published: 'Live', closed: 'Closed' };
 

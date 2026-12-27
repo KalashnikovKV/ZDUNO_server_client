@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { errorMessage, useMeQuery, useQuizQuery, useResultsQuery } from '../api/api';
+import { useMeQuery, useQuizQuery, useResultsQuery } from '../api/api';
+import { errorMessage } from '../api/errors';
 import { CloseQuizDialog } from '../components/CloseQuizDialog';
 import { bareUrl, duration, plural } from '../lib/format';
 import { useFullscreen } from '../lib/fullscreen';
+import { scoresWait } from '../lib/feedback';
+import { isId } from '../lib/ids';
 import { handedIn } from '../lib/ranking';
 import { CodeBubbles } from '../ui/CodeBoxes';
 import { Logo } from '../ui/Logo';
 import { QrCode } from '../ui/QrCode';
 import { useDocumentTitle } from '../lib/title';
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 /** Up to this many people each get a bubble in the strip; more would not fit on it. */
 const DOTS_UP_TO = 40;
@@ -17,14 +21,16 @@ const DOTS_UP_TO = 40;
 export function PresentPage() {
   const id = useParams().id ?? '';
   const { data: me } = useMeQuery();
-  const { data: quiz, error } = useQuizQuery(id);
+  const valid = isId(id);
+  const { data: quiz, error } = useQuizQuery(id, { skip: !valid });
   // Results are polled, the quiz is not: they notice first when someone closes the quiz.
   // No skipPollingIfUnfocused: the projector window is rarely the focused one.
   const { data: results } = useResultsQuery(id, {
     skip: !quiz,
     pollingInterval: quiz?.status === 'published' ? 3000 : 0,
   });
-  const live = (results?.quiz.status ?? quiz?.status) === 'published';
+  const status = results?.quiz.status ?? quiz?.status;
+  const live = status === 'published';
   const fullscreen = useFullscreen();
   const [closing, setClosing] = useState(false);
   useDocumentTitle(
@@ -35,19 +41,24 @@ export function PresentPage() {
       : undefined,
   );
 
-  if (error) {
+  if (!valid || error) {
     return (
       <main className="grid min-h-dvh place-items-center p-8">
-        <p role="alert" className="notice" data-tone="error">
-          {errorMessage(error)}
-        </p>
+        <ErrorNotice>
+          <p>{valid ? errorMessage(error) : 'Quiz not found.'}</p>
+          <Link to="/quizzes" className="btn btn-quiet -ml-3">
+            All quizzes
+          </Link>
+        </ErrorNotice>
       </main>
     );
   }
   if (!quiz || !me) return <main className="grid min-h-dvh place-items-center text-ink-soft">Loading…</main>;
 
   const link = `${me.participantAppUrl}/q/${quiz.accessCode ?? ''}`;
-  const top = handedIn(results?.attempts ?? []).slice(0, 3);
+  // The room sees no scores before the people in it may see their own.
+  const waiting = scoresWait(quiz.feedback, status ?? quiz.status);
+  const top = waiting ? [] : handedIn(results?.attempts ?? []).slice(0, 3);
   const finished = results?.summary.finished ?? 0;
   const joined = results?.summary.participants ?? 0;
 
@@ -137,6 +148,8 @@ export function PresentPage() {
               ))}
             </ol>
           </section>
+        ) : waiting ? (
+          <p>Scores appear here after the quiz closes.</p>
         ) : null}
       </footer>
 

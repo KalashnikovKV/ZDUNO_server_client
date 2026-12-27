@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  errorMessage,
-  useDeleteQuizMutation,
-  useDuplicateQuizMutation,
-  useMeQuery,
-  useQuizQuery,
-  type QuizDetail,
-} from '../api/api';
+import { useDeleteQuizMutation, useDuplicateQuizMutation, useMeQuery, useQuizQuery } from '../api/api';
+import { errorMessage } from '../api/errors';
+import type { QuizDetail } from '../api/types';
 import { feedbackInWords } from '../lib/feedback';
 import { bareUrl, calendarDay, duration, plural, pointsToPass, when } from '../lib/format';
 import { useTemplateSaver } from '../lib/templateSaver';

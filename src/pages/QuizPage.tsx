@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Loading } from '../ui/Loading';
 import { Link, useParams } from 'react-router-dom';
-import { errorMessage, errorStatus, useQuizQuery } from '../api/api';
+import { useQuizQuery } from '../api/api';
+import { errorMessage, errorStatus } from '../api/errors';
 import { Editor } from '../components/Editor';
 import { Overview } from '../components/Overview';
 import { PageSheet } from '../components/PageSheet';
+import { isId } from '../lib/ids';
 import { useDocumentTitle } from '../lib/title';
+import { ErrorNotice } from '../ui/ErrorNotice';
 
 export function QuizPage() {
   const id = useParams().id ?? '';
-  const valid = /^[0-9a-f-]{36}$/i.test(id);
+  const valid = isId(id);
   const { data: quiz, error, isLoading, refetch } = useQuizQuery(id, { skip: !valid });
   // Bumped to start the editor again from the server's version (someone else saved meanwhile).
   const [generation, setGeneration] = useState(0);
@@ -30,11 +33,7 @@ export function QuizPage() {
     );
   }
   if (error) {
-    return (
-      <p role="alert" className="notice" data-tone="error">
-        {errorMessage(error)}
-      </p>
-    );
+    return <ErrorNotice>{errorMessage(error)}</ErrorNotice>;
   }
   if (isLoading || !quiz) return <Loading />;
   // The editor keeps its own draft; a new key resets it when another quiz opens or reloads.

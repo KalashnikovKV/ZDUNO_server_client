@@ -2,7 +2,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import type { Profile, QuizDetail } from '../src/api/api';
+import type { Profile, QuizDetail } from '../src/api/types';
 import { useDocumentTitle } from '../src/lib/title';
 import { routes } from '../src/routes';
 import { makeStore } from '../src/store';

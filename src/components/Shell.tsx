@@ -1,5 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useMeQuery, useSignOutMutation } from '../api/api';
+import { errorMessage } from '../api/errors';
+import { ErrorNotice } from '../ui/ErrorNotice';
 import { Logo } from '../ui/Logo';
 
 // Activity is the owners' log: an editor would only meet a page saying so.
@@ -58,12 +60,21 @@ export function Shell() {
               className="btn btn-quiet -mx-3 font-normal"
               disabled={signingOut.isLoading}
               onClick={() => {
-                void signOut().finally(() => void navigate('/sign-in', { replace: true }));
+                void signOut()
+                  .unwrap()
+                  .then(() => navigate('/sign-in', { replace: true }))
+                  // The notice below says that the session is still open.
+                  .catch(() => undefined);
               }}
             >
               Sign out
             </button>
           </div>
+          {signingOut.error ? (
+            <ErrorNotice className="w-full text-small lg:-mt-4 lg:px-3">
+              You are still signed in on this device. {errorMessage(signingOut.error)}
+            </ErrorNotice>
+          ) : null}
         </div>
       </header>
       <main id="main" className="w-full max-w-[77.5rem] min-w-0 px-4 py-6 sm:px-9 sm:pt-8 sm:pb-14">

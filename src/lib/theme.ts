@@ -11,7 +11,7 @@ export const THEMES: readonly { value: Theme; label: string }[] = [
   { value: 'teal', label: 'Mint' },
 ];
 
-export function isTheme(value: unknown): value is Theme {
+function isTheme(value: unknown): value is Theme {
   return THEMES.some((theme) => theme.value === value);
 }
 

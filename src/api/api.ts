@@ -6,6 +6,7 @@ import {
   type FetchArgs,
   type FetchBaseQueryError,
   type FetchBaseQueryMeta,
+  type TypedMutationOnQueryStarted,
 } from '@reduxjs/toolkit/query/react';
 
 export type Role = 'owner' | 'editor';
@@ -107,7 +108,7 @@ export interface TemplateSummary {
   createdAt: string | null;
 }
 
-export interface TemplateDetail {
+interface TemplateDetail {
   id: string;
   source: 'builtin' | 'company';
   title: string;
@@ -254,7 +255,7 @@ export interface AuditPage {
 }
 
 /** What the API takes for a question: text questions send answers, choice questions send options. */
-export function toQuestionInput(question: EditorQuestion) {
+function toQuestionInput(question: EditorQuestion) {
   return question.type === 'text'
     ? { type: question.type, prompt: question.prompt, points: question.points, answers: question.answers }
     : { type: question.type, prompt: question.prompt, points: question.points, options: question.options };
@@ -305,6 +306,23 @@ const draftSaved = (result: QuizDetail | undefined, _error: unknown, { id }: { i
       ]
     : [{ type: 'Quiz' as const, id: 'LIST' }];
 
+/**
+ * After signing in or up. A new person may use the same tab: forget everything cached for the last
+ * one (another company's quizzes and team), then store the new profile.
+ */
+const startAsNewPerson: TypedMutationOnQueryStarted<Profile, unknown, typeof baseQuery, 'api'> = async (
+  _arg,
+  { dispatch, queryFulfilled },
+) => {
+  try {
+    const { data } = await queryFulfilled;
+    dispatch(api.util.resetApiState());
+    await dispatch(api.util.upsertQueryData('me', undefined, data));
+  } catch {
+    // The form shows the error.
+  }
+};
+
 export const api = createApi({
   reducerPath: 'api',
   baseQuery,
@@ -315,31 +333,11 @@ export const api = createApi({
     me: build.query<Profile, void>({ query: () => 'auth/me', providesTags: ['Me'] }),
     signUp: build.mutation<Profile, { companyName: string; name: string; email: string; password: string }>({
       query: (body) => ({ url: 'auth/signup', method: 'POST', body }),
-      // A new person may use the same tab: forget everything cached for the last one (another
-      // company's quizzes and team), then store the new profile.
-      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
-        try {
-          const { data } = await queryFulfilled;
-          dispatch(api.util.resetApiState());
-          await dispatch(api.util.upsertQueryData('me', undefined, data));
-        } catch {
-          // The form shows the error.
-        }
-      },
+      onQueryStarted: startAsNewPerson,
     }),
     signIn: build.mutation<Profile, { email: string; password: string }>({
       query: (body) => ({ url: 'auth/login', method: 'POST', body }),
-      // A new person may use the same tab: forget everything cached for the last one (another
-      // company's quizzes and team), then store the new profile.
-      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
-        try {
-          const { data } = await queryFulfilled;
-          dispatch(api.util.resetApiState());
-          await dispatch(api.util.upsertQueryData('me', undefined, data));
-        } catch {
-          // The form shows the error.
-        }
-      },
+      onQueryStarted: startAsNewPerson,
     }),
     signOut: build.mutation<void, void>({
       query: () => ({ url: 'auth/logout', method: 'POST' }),
@@ -583,7 +581,8 @@ export const {
   useDeleteTemplateMutation,
 } = api;
 
-type AnyError = FetchBaseQueryError | SerializedError | undefined;
+/** What a failed request gives a component. */
+export type AnyError = FetchBaseQueryError | SerializedError | undefined;
 
 interface ApiErrorBody {
   error?: { code?: string; message?: string; details?: { path: string; message: string }[] };
@@ -613,13 +612,10 @@ export const errorDetails = (error: AnyError) => body(error)?.details ?? [];
 
 export function errorMessage(error: AnyError): string {
   if (!error) return '';
-  // The rate limiter's own wording is technical; a locked account keeps the server's message,
-  // which says how long the lock lasts.
-  if (errorStatus(error) === 429 && errorCode(error) !== 'account_locked') {
-    return 'Too many tries. Wait a minute and try again.';
-  }
+  // The server's own words, for a 429 too: they say how long to wait, a minute or most of an hour.
   const message = body(error)?.message;
   if (message) return message;
+  if (errorStatus(error) === 429) return 'Too many tries. Wait a minute and try again.';
   if ('status' in error && error.status === 'FETCH_ERROR') {
     return 'No connection to ZDUNO. Check your internet and try again.';
   }

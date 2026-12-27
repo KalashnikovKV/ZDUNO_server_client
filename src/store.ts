@@ -6,5 +6,3 @@ export const makeStore = () =>
     reducer: { [api.reducerPath]: api.reducer },
     middleware: (getDefault) => getDefault().concat(api.middleware),
   });
-
-export type AppStore = ReturnType<typeof makeStore>;

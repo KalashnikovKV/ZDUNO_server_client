@@ -2,7 +2,7 @@ import type { AuditEvent, Theme } from '../api/api';
 import { THEMES } from './theme';
 
 /** One entry of the activity log in words: who, then what they did; changes for company settings. */
-export interface EventInWords {
+interface EventInWords {
   actor: string;
   /** The rest of the sentence after the actor's name, ending with a full stop. */
   what: string;

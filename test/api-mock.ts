@@ -7,7 +7,7 @@ export const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /** What the API answers for an address it does not know (setNotFoundHandler in its app.ts). */
-export const NOT_FOUND = {
+const NOT_FOUND = {
   error: { code: 'not_found', message: 'This address does not exist. Check the link.' },
 };
 

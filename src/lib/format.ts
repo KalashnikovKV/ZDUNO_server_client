@@ -57,6 +57,9 @@ export function endedInWords(endedBy: EndedBy | null): string {
   return 'Handed in';
 }
 
+/** The letter of an option on a sheet: 0 → "A". */
+export const optionLetter = (index: number) => String.fromCharCode(65 + index);
+
 /** The start of a long text for a one-line mention: "Which extinguisher is safe on…" */
 export function clip(text: string, max = 40): string {
   const flat = text.replace(/\s+/g, ' ');

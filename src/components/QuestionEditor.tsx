@@ -5,18 +5,12 @@ import {
   MAX_OPTIONS,
   MAX_QUESTIONS,
   problemsOf,
+  QUESTION_TYPES,
   toggleCorrect,
   type DraftQuestion,
 } from '../lib/editor';
+import { optionLetter } from '../lib/format';
 import { ChoiceBubbles } from '../ui/ChoiceBubbles';
-
-const LETTERS = 'ABCDEFGHIJ';
-
-const TYPES = [
-  { value: 'single', label: 'One answer' },
-  { value: 'multiple', label: 'Several answers' },
-  { value: 'text', label: 'Typed answer' },
-] as const;
 
 interface QuestionEditorProps {
   number: number;
@@ -67,7 +61,7 @@ export function QuestionEditor({
           legend={`Answer type of question ${number}`}
           hideLegend
           value={question.type}
-          options={TYPES}
+          options={QUESTION_TYPES}
           onChange={(type: QuestionType) => onChange(changeType(question, type))}
         />
 
@@ -162,20 +156,20 @@ export function QuestionEditor({
                     data-marked={option.correct || undefined}
                     data-shape={question.type === 'multiple' ? 'square' : undefined}
                     aria-pressed={option.correct}
-                    aria-label={`Option ${LETTERS[index]} is correct`}
+                    aria-label={`Option ${optionLetter(index)} is correct`}
                     onClick={() => onChange(toggleCorrect(question, index))}
                   >
-                    <span>{LETTERS[index]}</span>
+                    <span>{optionLetter(index)}</span>
                   </button>
                   <label htmlFor={`${uid}-option-${index}`} className="sr-only">
-                    Option {LETTERS[index]}
+                    Option {optionLetter(index)}
                   </label>
                   <input
                     id={`${uid}-option-${index}`}
                     className="input"
                     value={option.text}
                     maxLength={200}
-                    placeholder={`Option ${LETTERS[index]}`}
+                    placeholder={`Option ${optionLetter(index)}`}
                     onChange={(event) =>
                       set({
                         options: question.options.map((o, i) =>
@@ -189,7 +183,7 @@ export function QuestionEditor({
                     className="btn btn-quiet"
                     disabled={question.options.length <= 2}
                     onClick={() => set({ options: question.options.filter((_, i) => i !== index) })}
-                    aria-label={`Remove option ${LETTERS[index]}`}
+                    aria-label={`Remove option ${optionLetter(index)}`}
                   >
                     Remove
                   </button>

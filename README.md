@@ -5,12 +5,12 @@
   <img src="docs/logo.png" alt="ZDUNO" width="220">
 </picture>
 
-### Панель организатора
+### Organizer panel
 
-Собрать квиз из шаблона за минуту, показать код на экране<br>
-и смотреть, как приходят ответы.
+Build a quiz from a template in a minute, show the code on the screen<br>
+and watch the answers come in.
 
-**[Открыть демо](https://kalashnikovkv.github.io/ZDUNO_server_client/)** · выдуманная компания с готовыми квизами, без сервера и входа
+**[Open the demo](https://kalashnikovkv.github.io/ZDUNO_server_client/)** · a made-up company with ready quizzes, no server and no sign-in
 
 [![CI](https://github.com/KalashnikovKV/ZDUNO_server_client/actions/workflows/ci.yml/badge.svg)](https://github.com/KalashnikovKV/ZDUNO_server_client/actions/workflows/ci.yml)
 ![React 19](https://img.shields.io/badge/React-19-1F2742?logo=react&logoColor=white)
@@ -20,127 +20,127 @@
 ![Tests](https://img.shields.io/badge/tests-163_passing-0B7A53)
 ![npm audit](https://img.shields.io/badge/npm_audit-0_vulnerabilities-0B7A53)
 
-[Возможности](#возможности) · [Запуск](#запуск) · [Дизайн](#дизайн) · [Безопасность](#безопасность) · [Разработка](#разработка)
+[Features](#features) · [Getting started](#getting-started) · [Design](#design) · [Security](#security) · [Development](#development)
 
 </div>
 
 <p align="center">
-  <img src="docs/hero.png" alt="Страница идущего квиза с кодом и таблицей результатов, поверх неё экран для проектора" width="900">
+  <img src="docs/hero.png" alt="The page of a live quiz with its code and results table, with the presenter screen on top" width="900">
 </p>
 
-ZDUNO — квизы и проверочные тесты для компаний: вводный тест новичка, техника безопасности, пятничная викторина. Эта панель — рабочее место того, кто квиз проводит: HR, тимлида, офис-менеджера.
+ZDUNO is quizzes and knowledge checks for companies: onboarding, workplace safety, a Friday trivia round. This panel is the workplace of whoever runs the quiz: HR, a team lead, an office manager.
 
-| Репозиторий                                                                 | Роль                                                          |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **`ZDUNO_server_client`**, вы здесь                                         | панель организатора                                           |
-| [`ZDUNO_client`](https://github.com/KalashnikovKV/ZDUNO_client)             | приложение участника                                          |
-| [`ZDUNO_server_admin`](https://github.com/KalashnikovKV/ZDUNO_server_admin) | сервер и база, там же `docker-compose.yml` для всего продукта |
+| Repository                                                                  | Role                                                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **`ZDUNO_server_client`**, you are here                                     | organizer panel                                                          |
+| [`ZDUNO_client`](https://github.com/KalashnikovKV/ZDUNO_client)             | participant app                                                          |
+| [`ZDUNO_server_admin`](https://github.com/KalashnikovKV/ZDUNO_server_admin) | server and database, with the `docker-compose.yml` for the whole product |
 
-## Возможности
+## Features
 
-### Собрать
+### Build
 
-Квиз с нуля или из шаблона: безопасность, пожарная безопасность, GDPR, пятничная викторина. Закрашенный кружок — правильный ответ, справа сразу видно, что получит участник. Удалённый вопрос возвращает Undo, а двое редакторов не затрут правки друг друга.
+A quiz from scratch or from a template: workplace safety, fire safety, GDPR, Friday trivia. A filled circle is the correct answer, and the phone preview on the right shows what the participant will get. Undo brings back a deleted question, and two editors cannot overwrite each other's changes.
 
-<p align="center"><img src="docs/panel-editor.png" alt="Редактор: список вопросов, варианты с закрашенным правильным ответом и вид на телефоне" width="820"></p>
+<p align="center"><img src="docs/panel-editor.png" alt="The editor: a list of questions, options with the correct answer filled in, and a phone preview" width="820"></p>
 
-### Провести
+### Run
 
-«Publish and get the code» выдаёт код, ссылку и QR. Экран для проектора показывает их крупно вместе с тем, сколько человек уже сдали, и тройкой лучших. Таблица результатов обновляется каждые 5 секунд.
+"Publish and get the code" gives a code, a link and a QR code. The presenter screen shows them in large type, together with how many people have handed in and the top three. The results table updates every 5 seconds.
 
-### Разобрать
+### Review
 
-Вопросы идут от трудных к лёгким, и по каждому видно, что люди отвечали. Имя в таблице открывает лист человека рядом с ключом: удобно, когда спрашивают, почему ответ не засчитан. Есть выгрузка CSV для Excel и Google Sheets.
+Questions go from the hardest to the easiest, and each one shows what people answered. A name in the table opens that person's sheet next to the key, which helps when someone asks why an answer was not accepted. There is a CSV export for Excel and Google Sheets.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/panel-questions.png" alt="Вопросы от трудных к лёгким, у первого раскрыто, сколько человек выбрали каждый вариант"></td>
-    <td width="50%"><img src="docs/panel-sheet.png" alt="Лист одного участника: его ответы, правильные варианты и оценка за каждый вопрос"></td>
+    <td width="50%"><img src="docs/panel-questions.png" alt="Questions from the hardest to the easiest; the first one is open and shows how many people chose each option"></td>
+    <td width="50%"><img src="docs/panel-sheet.png" alt="The sheet of one participant: their answers, the correct options and the mark for every question"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Что объяснить ещё раз</sub></td>
-    <td align="center"><sub>Лист одного человека рядом с ключом</sub></td>
+    <td align="center"><sub>What to explain again</sub></td>
+    <td align="center"><sub>One person's sheet next to the key</sub></td>
   </tr>
 </table>
 
-### Настроить под компанию
+### Make it the company's own
 
-Владелец выбирает один из пяти цветов, и его сразу видят участники на телефонах и вся команда. Он же приглашает коллег, решает, сколько дней хранить листы, и видит журнал действий.
+The owner picks one of five colours, and participants on their phones and the whole team see it at once. The owner also invites colleagues, decides how many days answer sheets are kept, and sees the activity log.
 
-<p align="center"><img src="docs/company-colors.png" alt="Обложка квиза в пяти цветах: жёлтый, голубой, сиреневый, мятный, серый" width="820"></p>
+<p align="center"><img src="docs/company-colors.png" alt="The cover of a quiz in five colours: yellow, sky, lilac, mint, grey" width="820"></p>
 
-Светлую или тёмную тему каждый выбирает для своего устройства:
+Everyone chooses the light or the dark theme for their own device:
 
-<p align="center"><img src="docs/panel-dark.png" alt="Страница идущего квиза в тёмной теме" width="820"></p>
+<p align="center"><img src="docs/panel-dark.png" alt="The page of a live quiz in the dark theme" width="820"></p>
 
-Полный список возможностей и правил — в [`docs/features.md`](docs/features.md).
+The full list of features and rules is in [`docs/features.md`](docs/features.md).
 
-## Запуск
+## Getting started
 
-Проще всего поднять весь продукт из соседнего репозитория [`ZDUNO_server_admin`](https://github.com/KalashnikovKV/ZDUNO_server_admin#запуск):
+The easiest way is to start the whole product from the neighbouring repository [`ZDUNO_server_admin`](https://github.com/KalashnikovKV/ZDUNO_server_admin#getting-started):
 
 ```bash
-docker compose --profile full up -d --build --wait   # панель → http://localhost:8090
-npm ci && cp .env.example .env && npm run seed       # демо-компания, пароль печатается один раз
+docker compose --profile full up -d --build --wait   # panel → http://localhost:8090
+npm ci && cp .env.example .env && npm run seed       # demo company, the password is printed once
 ```
 
-Для разработки запустите там API, а здесь:
+For development, start the API there, and here run:
 
 ```bash
 npm ci
-npm run dev          # http://localhost:5174, /api проксируется на 127.0.0.1:3300
+npm run dev          # http://localhost:5174, /api is proxied to 127.0.0.1:3300
 ```
 
-Другой адрес API: `ZDUNO_API=http://127.0.0.1:4000 npm run dev`.
+For another API address: `ZDUNO_API=http://127.0.0.1:4000 npm run dev`.
 
-## Дизайн
+## Design
 
-Один мотив на всю систему — закрашенный кружок. Организатор закрашивает правильный ответ, участник потом закрашивает свой, а в результатах закрашенный кружок значит «верно».
+One motif for the whole system: a filled circle. The organizer fills in the correct answer, then the participant fills in theirs, and in the results a filled circle means "correct".
 
-- Панель белая, с тёмным меню сбоку. На телефоне меню переезжает наверх.
-- Цвет компании отмечает то, что идёт сейчас, и заполняет экран проектора и телефоны участников.
-- Зелёный и красный — только решение сервера и ошибки.
+- The panel is white with a dark menu at the side. On a phone the menu moves to the top.
+- The company colour marks what is live now, and fills the presenter screen and the participants' phones.
+- Green and red are only for the server's decision and for errors.
 
-Цвета, шрифты, классы и список того, чего не делаем, — в [`DESIGN.md`](DESIGN.md). Файлы дизайн-системы общие с приложением участника.
+Colours, typefaces, classes and the list of things we do not do are in [`DESIGN.md`](DESIGN.md). The files of the design system are shared with the participant app.
 
-## Безопасность
+## Security
 
-- **Права проверяет сервер.** Скрытая кнопка — удобство, а не защита. Чужой квиз по прямой ссылке вернёт `404`.
-- **Сессия только в cookie** `HttpOnly`, `SameSite=Strict`: JavaScript её не видит, токенов в `localStorage` нет.
-- **Строгий CSP:** `default-src 'self'`, без `unsafe-inline`, внешних шрифтов и CDN. QR рисуется SVG прямо в React.
-- **После входа — только внутренние адреса:** `safeNext()` не даёт увести на чужой сайт.
-- **Образ без root** (`nginx-unprivileged`), без source maps.
+- **The server checks permissions.** A hidden button is a convenience, not protection. Another company's quiz opened by a direct link returns `404`.
+- **The session is only a cookie**, `HttpOnly` and `SameSite=Strict`: JavaScript cannot see it, and there are no tokens in `localStorage`.
+- **A strict CSP:** `default-src 'self'`, no `unsafe-inline`, no external fonts or CDNs. The QR code is drawn as SVG right in React.
+- **Only internal addresses after signing in:** `safeNext()` does not let anyone be led to another site.
+- **An image without root** (`nginx-unprivileged`) and without source maps.
 
-## Разработка
+## Development
 
-| Команда                              | Что делает                                                     |
-| ------------------------------------ | -------------------------------------------------------------- |
-| `npm test`                           | 163 теста: вход, редактор, результаты, команда                 |
-| `npm run lint` · `npm run typecheck` | ESLint, TypeScript                                             |
-| `npm run format`                     | проверка Prettier                                              |
-| `npm run build`                      | сборка в `dist/`                                               |
-| `npm run demo`                       | демо без сервера: <http://localhost:5174/ZDUNO_server_client/> |
-| `npm run build:demo`                 | сборка демо в `dist-demo/`                                     |
+| Command                              | What it does                                                        |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `npm test`                           | 163 tests: sign-in, editor, results, team, demo                     |
+| `npm run lint` · `npm run typecheck` | ESLint, TypeScript                                                  |
+| `npm run format`                     | Prettier check                                                      |
+| `npm run build`                      | build into `dist/`                                                  |
+| `npm run demo`                       | demo without a server: <http://localhost:5174/ZDUNO_server_client/> |
+| `npm run build:demo`                 | build of the demo into `dist-demo/`                                 |
 
 <details>
-<summary><b>Структура кода</b></summary>
+<summary><b>Code structure</b></summary>
 
 ```text
 src/
-├── pages/        вход, список квизов, квиз, проектор, лист участника, шаблоны, команда, журнал, аккаунт
-├── components/   Editor — редактор, его части: QuizSettings, QuestionNav, QuestionEditor, EditorMessages
-│                 Overview, Results, ResultsTable, HardestQuestions — опубликованный квиз
-│                 MemberDialog, CompanySettings — команда и компания; Shell, RequireAuth — каркас
-├── lib/          draft.ts, draftEditor.ts — черновик: правки, сохранение, публикация
-│                 questionList.ts, problemReveal.ts — порядок вопросов и показ недописанного
-│                 formCheck (ошибки под полем), navigation (safeNext), theme, mode, activity, ranking
-├── api/          api.ts — все эндпоинты RTK Query, types.ts — форматы, errors.ts — ошибки словами
-├── ui/           Logo, Mark, CodeBoxes, Field, ConfirmDialog — общие с приложением участника;
-│                 ErrorNotice, OptionBubble, ChoiceBubbles, QrCode, Figures — только здесь
-└── styles/       zduno.css — токены и классы дизайн-системы; panel, present, print
-demo/             демо для GitHub Pages: свой вход, замена сервера в странице, выдуманная компания
-nginx/            конфиг и заголовки безопасности для образа
-test/             panel.test.tsx — сценарии, figures, title, units; api-mock.ts — тексты API
+├── pages/        sign-in, quiz list, quiz, presenter, participant's sheet, templates, team, activity, account
+├── components/   Editor — the editor, its parts: QuizSettings, QuestionNav, QuestionEditor, EditorMessages
+│                 Overview, Results, ResultsTable, HardestQuestions — a published quiz
+│                 MemberDialog, CompanySettings — team and company; Shell, RequireAuth — the frame
+├── lib/          draft.ts, draftEditor.ts — the draft: changes, saving, publishing
+│                 questionList.ts, problemReveal.ts — order of questions, showing what is unfinished
+│                 formCheck (errors under a field), navigation (safeNext), theme, mode, activity, ranking
+├── api/          api.ts — all RTK Query endpoints, types.ts — formats, errors.ts — errors in words
+├── ui/           Logo, Mark, CodeBoxes, Field, ConfirmDialog — shared with the participant app;
+│                 ErrorNotice, OptionBubble, ChoiceBubbles, QrCode, Figures — only here
+└── styles/       zduno.css — tokens and classes of the design system; panel, present, print
+demo/             demo for GitHub Pages: its own entry, a stand-in for the server, a made-up company
+nginx/            config and security headers for the image
+test/             panel.test.tsx — scenarios, demo, figures, title, units; api-mock.ts — the API's words
 ```
 
 </details>

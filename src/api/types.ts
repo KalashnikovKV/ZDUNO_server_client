@@ -1,7 +1,7 @@
 /* What the API sends and takes. A change of format there is a change here (and in test/). */
 
 export type Role = 'owner' | 'editor';
-/** The ink a company prints its sheets in (DESIGN.md, «Темы компаний»); 'form' is the default green. */
+/** The ink a company prints its sheets in (DESIGN.md, "Company themes"); 'form' is the default yellow. */
 export type Theme = 'form' | 'ink' | 'plum' | 'slate' | 'teal';
 export type QuizStatus = 'draft' | 'published' | 'closed';
 export type QuestionType = 'single' | 'multiple' | 'text';

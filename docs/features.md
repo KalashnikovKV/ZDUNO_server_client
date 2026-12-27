@@ -1,78 +1,78 @@
-# Возможности панели
+# Panel features
 
-Полный список того, что умеет панель и по каким правилам.
+The full list of what the panel can do and by which rules.
 
-- [Квизы и редактор](#квизы-и-редактор)
-- [Проведение и результаты](#проведение-и-результаты)
-- [Команда и аккаунт](#команда-и-аккаунт)
+- [Quizzes and the editor](#quizzes-and-the-editor)
+- [Running a quiz and results](#running-a-quiz-and-results)
+- [Team and account](#team-and-account)
 - [nginx](#nginx)
 
-## Квизы и редактор
+## Quizzes and the editor
 
-- Список с фильтром (все, Live, черновики, закрытые) и поиском по названию или коду; число вопросов и участников. Фильтр и поиск сохраняются в адресе, так что после возврата из квиза список тот же.
-- Новый квиз с нуля или из шаблона. Встроенные шаблоны: безопасность, пожарная безопасность, GDPR, пятничная викторина. Можно сохранить свой; если это не вышло, панель пишет почему.
-- Редактор:
-  - три типа вопросов: один ответ, несколько, короткий текст с допустимыми вариантами;
-  - баллы, лимит времени и описание для участников;
-  - проходной балл для проверочных тестов: 50–100% или без него; редактор сразу пишет, сколько это очков. Встроенные шаблоны по безопасности, пожарной безопасности и GDPR идут с порогом 80%;
-  - когда участник видит оценки (When people see their marks): после каждого ответа, только балл при сдаче или всё после закрытия квиза. С оценками после каждого ответа и проходным баллом ответы можно выяснить, начав лист заново: поэтому первый проходной балл сам переключает квиз на «всё после закрытия» (если организатор этот выбор ещё не трогал) и говорит об этом, а диалог публикации предупреждает, если оставлены мгновенные оценки. Пояснения честные: «балл при сдаче» прячет ключ не полностью (итоги нескольких листов можно сравнить, зато повторные листы помечены в результатах), полностью — только «всё после закрытия»;
-  - кроме имени можно спрашивать ID (Ask for an ID as well as the name) с подписью квиза, например Employee number: так тёзки не путаются, а результаты сходятся с учётом компании;
-  - перестановка, копирование и удаление вопросов; удалённый вопрос можно вернуть кнопкой Undo, а фокус клавиатуры остаётся при вопросе, с которым работали.
-- Правильный ответ отмечается закрашенным кружком — это ключ к квизу. На широком экране открыт один вопрос: слева список всех, справа — как его увидит участник. Ошибки сервера показываются у нужного вопроса и остаются при нём, даже если вопросы переставить.
-- Квиз из встроенного шаблона без правок: черновик и диалог публикации предупреждают, что ответы на эти вопросы публичны. Опубликовать всё равно можно.
-- Если опубликовать ещё нельзя, панель показывает, сколько вопросов не дописано, и по кнопке «Show me» прокручивает к первому.
-- На телефоне кнопки Save draft и Publish прилипают к низу листа и всегда под рукой. Пока открыта клавиатура (в поле стоит курсор) и на низком экране в альбомной ориентации полоса не прилипает, чтобы не закрывать поле. У пустого черновика рядом подсказка «Add a question to publish.».
-- Несохранённые правки не теряются: при уходе со страницы панель спрашивает, а закрытие вкладки предупреждает.
-- Двое правят один черновик — никто не затрёт чужое: если коллега успел сохранить раньше, панель не перезапишет его версию, а предложит загрузить её. Так же с публикацией: выйдет только та версия, которую вы видите.
+- A list with a filter (all, live, drafts, closed) and a search by title or code; the number of questions and participants. The filter and the search are kept in the address, so the list is the same after coming back from a quiz.
+- A new quiz from scratch or from a template. Built-in templates: workplace safety, fire safety, GDPR, Friday trivia. A company can save its own; if that fails, the panel says why.
+- The editor:
+  - three kinds of questions: one answer, several answers, a short text with accepted variants;
+  - points, a time limit and a description for participants;
+  - a pass mark for knowledge checks: 50–100% or none; the editor says at once how many points that is. The built-in templates on workplace safety, fire safety and GDPR come with a pass mark of 80%;
+  - when participants see their marks (When people see their marks): after every answer, only the score on handing in, or everything after the quiz closes. With marks after every answer and a pass mark, the answers can be found out by starting the sheet again. So the first pass mark switches the quiz to "everything after closing" by itself (if the organizer has not touched this choice yet) and says so, and the publish dialog warns if instant marks were kept. The explanations are honest: "the score on handing in" does not hide the key completely (the totals of several sheets can be compared, although repeated sheets are marked in the results); only "everything after closing" does;
+  - besides the name, a quiz can ask for an ID (Ask for an ID as well as the name) under its own label, for example Employee number: namesakes do not get mixed up, and the results match the company's records;
+  - moving, copying and deleting questions; a deleted question can be brought back with Undo, and keyboard focus stays with the question being worked on.
+- The correct answer is marked with a filled circle: this is the key of the quiz. On a wide screen one question is open, with the list of all of them on the left and what the participant will see on the right. The server's errors appear at the question they are about and stay with it even if the questions are moved.
+- A quiz from a built-in template without changes: the draft and the publish dialog warn that the answers to these questions are public. It can still be published.
+- If a quiz cannot be published yet, the panel says how many questions are unfinished, and "Show me" scrolls to the first one.
+- On a phone the Save draft and Publish buttons stick to the bottom of the sheet and are always at hand. While the keyboard is open (the cursor is in a field) and on a low screen in landscape, the bar does not stick, so that it does not cover the field. An empty draft has a hint next to them: "Add a question to publish.".
+- Unsaved changes are not lost: the panel asks before leaving the page, and closing the tab brings a warning.
+- When two people edit one draft, nobody overwrites the other: if a colleague saved first, the panel does not write over their version and offers to load it. The same goes for publishing: only the version you see is published.
 
-## Проведение и результаты
+## Running a quiz and results
 
-- «Publish and get the code» — квиз получает шестизначный код, ссылку и QR.
-- Экран для проектора: крупный код, QR, сколько человек подключилось и тройка лучших среди сдавших (места считаются только среди сдавших). Если участники увидят оценки только после закрытия, тройки до закрытия нет и здесь: экран видит вся комната. Кнопка Full screen; если квиз закрыли в другой вкладке, код с экрана пропадает сам.
-- Результаты обновляются каждые 5 секунд:
-  - место, балл, время;
-  - колонка на каждый вопрос (верно, неверно, нет ответа), самый трудный подсвечен; если вопросов больше 12 — ряд кружков;
-  - статус листа: отвечает, сдал сам, время вышло или лист остановило закрытие квиза.
-  - Таблица помещается без прокрутки вбок от 320 px: колонки добавляются с шириной экрана. На телефоне остаются место, имя и балл, а статус, время, ID и кнопка Remove стоят мелко под именем; до 768 px статус под именем, ответы — от 1152 px.
-- «Hardest questions first» — доля правильных ответов по каждому вопросу, от трудных к лёгким: видно, что объяснить ещё раз. Вопрос раскрывается: сколько человек выбрали каждый вариант, а в текстовых вопросах — что именно писали и засчитано ли это. Так видно и частую ошибку, и забытый в ключе верный вариант.
-- Имя в таблице открывает лист участника: его закрашенные кружки или введённый ответ, рядом правильный вариант с пометкой «correct answer» и оценка за каждый вопрос. Удобно, когда сотрудник спрашивает, почему ответ не засчитан.
-- Выгрузка CSV для Excel и Google Sheets: рядом с отметкой «верно/неверно» — сам ответ, а в колонке Ended — чем кончился лист. Сервер отдаёт CSV не чаще 10 раз в минуту на человека; если лимит исчерпан, панель так и пишет и предлагает подождать минуту. В остальных местах при `429` видны слова сервера: сколько ждать, минуту или почти час.
-- Если черновик тем временем опубликовал коллега, редактор не исчезает: он говорит об этом и открывает опубликованный квиз по кнопке, а несохранённый текст остаётся на экране.
-- У каждого листа видно, сдал ли его человек сам, вышло ли время или лист остановило закрытие квиза.
-- Если квиз спрашивает ID, в результатах есть колонка с его подписью (на телефоне ID стоит под именем), а на листе участника — сам ID. На экране проектора ID нет.
-- Повторный лист того же человека (по ID, а без него по имени) помечен: «2nd sheet of 3».
-- На странице опубликованного квиза написано, когда участники видят оценки; если оценки придут после закрытия, это сказано и в диалоге закрытия.
-- Если у квиза есть проходной балл, результаты показывают, сколько человек сдали, у каждого листа — «passed» или «not passed», а в CSV есть колонка Passed.
-- Владелец может убрать из результатов один лист, например свой пробный прогон.
-- Квиз можно закрыть, скопировать в новый черновик, сохранить как шаблон или удалить.
-- Пределы: 500 квизов и 200 своих шаблонов на компанию, 5000 листов на квиз. Дальше сервер отказывает, а панель пишет почему; о заполненном квизе она предупреждает над результатами.
+- "Publish and get the code": the quiz gets a six-character code, a link and a QR code.
+- The presenter screen: a large code, a QR code, how many people have joined and the top three among those who handed in (places are counted only among them). If participants see marks only after closing, there is no top three here before closing either: the whole room sees this screen. There is a Full screen button; if the quiz is closed in another tab, the code disappears from the screen by itself.
+- Results update every 5 seconds:
+  - place, score, time;
+  - a column for every question (correct, wrong, no answer) with the hardest one highlighted; a row of circles if there are more than 12 questions;
+  - the state of a sheet: answering, handed in, time ran out, or stopped when the quiz was closed.
+  - The table fits without scrolling sideways from 320 px: columns appear as the screen gets wider. A phone keeps the place, the name and the score, with the state, the time, the ID and the Remove button in small type under the name; the state stays under the name up to 768 px, and answers appear from 1152 px.
+- "Hardest questions first": the share of correct answers for every question, from the hardest to the easiest, shows what to explain again. A question opens up: how many people chose each option, and for typed answers what exactly they wrote and whether it was accepted. This reveals both a common mistake and a correct variant missing from the key.
+- A name in the table opens the participant's sheet: their filled circles or the typed answer, the correct option next to it labelled "correct answer", and the mark for every question. This helps when a colleague asks why an answer was not accepted.
+- CSV export for Excel and Google Sheets: next to the "correct" or "wrong" mark there is the answer itself, and the Ended column says how the sheet ended. The server gives out a CSV at most 10 times a minute per person; if the limit is used up, the panel says so and suggests waiting a minute. Elsewhere a `429` shows the server's words: how long to wait, a minute or almost an hour.
+- If a colleague has published the draft in the meantime, the editor does not disappear: it says so and opens the published quiz with a button, and the unsaved text stays on the screen.
+- Every sheet shows whether the person handed it in, time ran out, or closing the quiz stopped it.
+- If a quiz asks for an ID, the results have a column with its label (on a phone the ID stands under the name), and the participant's sheet shows the ID too. The presenter screen does not show it.
+- A repeated sheet of the same person (by ID, or by name if there is none) is marked: "2nd sheet of 3".
+- The page of a published quiz says when participants see their marks; if that is after closing, the close dialog says so as well.
+- If a quiz has a pass mark, the results show how many people passed, every sheet says "passed" or "not passed", and the CSV has a Passed column.
+- The owner can remove a single sheet from the results, for example their own trial run.
+- A quiz can be closed, copied into a new draft, saved as a template or deleted.
+- Limits: 500 quizzes and 200 own templates per company, 5000 sheets per quiz. Beyond that the server refuses and the panel says why; it warns about a full quiz above the results.
 
-## Команда и аккаунт
+## Team and account
 
-- Регистрация компании. Первый пользователь становится владельцем.
-- Владелец:
-  - добавляет коллег с ролью Owner или Editor;
-  - выдаёт временный пароль: он показывается один раз и действует 7 дней;
-  - меняет роли, сбрасывает пароли редакторам и удаляет коллег. Каждое из трёх панель переспрашивает и пишет, что случится сразу (выход везде, новые права).
-  - Пароль другого владельца не сбрасывается: он меняет его сам в Account (сервер отвечает `403 owner_reset_forbidden`, панель объясняет это и не показывает кнопку);
-  - видит журнал Activity: кто добавил или удалил коллегу, сменил роль, сбросил пароль, поменял название, цвет или срок хранения (что было и что стало), опубликовал, закрыл или удалил квиз, убрал лист, скачал CSV, вышел на других устройствах. Новые записи сверху, старые — кнопкой Load older; редактор этого пункта меню не видит;
-  - меняет название компании, которое участники видят над каждым квизом;
-  - выбирает цвет компании (Company colour): Yellow, Sky, Lilac, Grey или Mint. Выбранный цвет сразу виден на странице, после Save его видят вся команда и участники. Редактор цвет видит, но не меняет;
-  - задаёт срок хранения листов (Answer sheets, 30–3650 дней, по умолчанию 365): когда квиз закрыт дольше этого срока, сервер при очистке раз в 6 часов удаляет его листы — имена, ответы, баллы, время; сам квиз остаётся. Срок действует и на квизы, закрытые раньше, поэтому сокращение панель подтверждает отдельно. Редактор срок видит, но не меняет.
-- Если владельца тем временем сделали редактором, его действие сервер отклоняет (`403`), а панель перечитывает профиль, убирает кнопки владельца и объясняет почему.
-- Тот, кто вошёл с временным паролем, сначала обязан задать свой. Временный пароль действует 7 дней.
-- Если сессия кончилась, пока панель открыта (долгий простой, сброс пароля, выход на других устройствах, истёкший временный пароль), панель один раз уводит на вход, объясняет причину и после входа возвращает на ту же страницу.
-- Если выйти не получилось (нет сети), панель остаётся на странице и пишет, что вход ещё открыт.
-- В Account видно, на скольких ещё устройствах открыт вход, и есть кнопка «Sign out other devices». Смена пароля тоже выходит на других устройствах.
-- Appearance в Account: System, Light или Dark. Это настройка устройства, а не аккаунта: хранится в `localStorage` (`zduno.mode`), System следует настройке устройства. QR в тёмной теме остаётся тёмным на светлом фоне — камеры телефонов не читают инвертированный код.
-- На телефоне шапка помещается и на 320 px: название компании и имя организатора стоят отдельной строкой под логотипом и не обрезаются, а мелкие цели (кружки ключа, фильтр, ссылки в таблицах, «What people answered») на сенсорных экранах вырастают до 44 px.
-- Формы объясняют ошибки своими словами под полем («Fill this in.», «Enter an email like name@company.com.»), а не всплывающими подсказками браузера. Пароль можно показать кнопкой Show.
+- Signing up a company. The first user becomes the owner.
+- The owner:
+  - adds colleagues with the Owner or Editor role;
+  - gives out a temporary password: it is shown once and works for 7 days;
+  - changes roles, resets the passwords of editors and removes colleagues. The panel asks before each of the three and says what happens at once (signed out everywhere, new permissions).
+  - cannot reset the password of another owner: that owner changes it in Account (the server answers `403 owner_reset_forbidden`; the panel explains this and does not show the button);
+  - sees the Activity log: who added or removed a colleague, changed a role, reset a password, changed the name, the colour or the retention period (from what to what), published, closed or deleted a quiz, removed a sheet, downloaded a CSV, signed out on other devices. New entries are at the top, older ones come with the Load older button; an editor does not see this menu item;
+  - changes the company name, which participants see above every quiz;
+  - picks the company colour (Company colour): Yellow, Sky, Lilac, Grey or Mint. The choice is visible on the page at once, and after Save the whole team and participants see it. An editor sees the colour but cannot change it;
+  - sets how long answer sheets are kept (Answer sheets, 30–3650 days, 365 by default): once a quiz has been closed for longer than that, the server deletes its sheets (names, answers, scores, times) in a clean-up that runs every 6 hours; the quiz itself stays. The period also applies to quizzes closed earlier, so the panel asks separately before shortening it. An editor sees the period but cannot change it.
+- If an owner has been made an editor in the meantime, the server refuses their action (`403`), and the panel reads the profile again, removes the owner's buttons and explains why.
+- Someone who signs in with a temporary password must set their own first. A temporary password works for 7 days.
+- If the session ends while the panel is open (a long pause, a password reset, signing out on other devices, an expired temporary password), the panel leads to sign-in once, explains the reason, and returns to the same page afterwards.
+- If signing out fails (no network), the panel stays on the page and says that the session is still open.
+- Account shows how many other devices are signed in and has a "Sign out other devices" button. Changing the password also signs out other devices.
+- Appearance in Account: System, Light or Dark. This is a setting of the device, not of the account: it is kept in `localStorage` (`zduno.mode`), and System follows the device setting. In the dark theme the QR code stays dark on a light background, because phone cameras cannot read an inverted code.
+- On a phone the header fits even at 320 px: the company name and the organizer's name are on a separate line under the logo and are not cut off, and small targets (circles of the key, the filter, links in tables, "What people answered") grow to 44 px on touch screens.
+- Forms explain errors in their own words under the field ("Fill this in.", "Enter an email like name@company.com.") rather than with the browser's pop-up hints. A password can be shown with the Show button.
 
 ## nginx
 
-- CSP `default-src 'self'` без `unsafe-inline`, `frame-ancestors 'none'`. Цвет компании — атрибут `data-theme` и готовые блоки в `zduno.css`, inline-стилей нет.
-- Source maps нужны только для локальной отладки: бандл на них не ссылается, Docker-образ их удаляет.
-- Сборка отдаётся в gzip. Ответы API не сжимаются: в них токены рядом с текстом, который ввёл человек (защита от BREACH).
-- Чужой origin API отклонит даже с правильной cookie.
-- `index.html` не кешируется, файлы с хешем в имени кешируются на год.
-- **За TLS-терминатором или балансировщиком** раскомментируйте блок `set_real_ip_from` / `real_ip_header` в `nginx/default.conf` и укажите CIDR прокси, иначе все клиенты получат один общий лимит запросов.
+- CSP `default-src 'self'` without `unsafe-inline`, `frame-ancestors 'none'`. The company colour is a `data-theme` attribute and ready blocks in `zduno.css`; there are no inline styles.
+- Source maps are for local debugging only: the bundle does not refer to them and the Docker image removes them.
+- The build is served with gzip. API responses are not compressed: they contain tokens next to text typed by a person (protection against BREACH).
+- The API refuses a foreign origin even with a valid cookie.
+- `index.html` is not cached; files with a hash in their name are cached for a year.
+- **Behind a TLS terminator or a load balancer**, uncomment the `set_real_ip_from` / `real_ip_header` block in `nginx/default.conf` and give the CIDR of the proxy. Otherwise all clients share one request limit.

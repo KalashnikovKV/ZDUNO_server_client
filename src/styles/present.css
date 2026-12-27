@@ -1,0 +1,58 @@
+/*
+ * The projector screen: the title, the address and six large bubbles on the company's ground, and
+ * a dark strip with who has handed in. Sizes follow the width and the height of the window, so
+ * 1920×1080 and 1280×720 fit without scrolling.
+ */
+@layer components {
+  .present-title {
+    font-size: clamp(2.25rem, min(5.6vw, 10dvh), 6.5rem);
+    /* Room for the tails of g and q: line-clamp cuts what hangs below the last line. */
+    line-height: 1.12;
+    padding-bottom: 0.08em;
+    letter-spacing: -0.03em;
+  }
+  .present-line {
+    font-size: clamp(1.25rem, min(2.35vw, 4.2dvh), 2.75rem);
+    line-height: 1.35;
+  }
+  .present-line strong {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .present-code {
+    gap: clamp(0.5rem, 1.7vw, 2rem);
+    width: min(100%, 145dvh);
+  }
+  @media (width < 48rem) {
+    .present-code {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      max-width: 24rem;
+    }
+  }
+  .present-qr {
+    width: clamp(10rem, min(20vw, 35dvh), 24rem);
+    height: auto;
+    border-radius: 1.25rem;
+  }
+  .present-strip {
+    --color-ink: #ffffff;
+    background: var(--color-on-ground);
+    color: #ffffff;
+    font-size: clamp(1.125rem, min(1.7vw, 3dvh), 2rem);
+  }
+  .present-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em;
+  }
+  .present-dots > span {
+    width: 1.1em;
+    height: 1.1em;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+  }
+  .present-dots > [data-filled] {
+    border-color: var(--color-ground);
+    background: var(--color-ground);
+  }
+}

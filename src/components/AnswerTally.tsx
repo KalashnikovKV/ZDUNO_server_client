@@ -1,0 +1,112 @@
+import type { QuizResults } from '../api/types';
+import type { ReactNode } from 'react';
+import { clip, plural } from '../lib/format';
+import { CellScale } from '../ui/CellScale';
+import { Dot } from '../ui/Dot';
+import { OptionBubble } from '../ui/OptionBubble';
+
+type ResultQuestion = QuizResults['questions'][number];
+
+/**
+ * What people answered to one question, folded away until asked for. Options show how many sheets
+ * marked each one, with the key filled in; typed answers are grouped the way the server grades them.
+ */
+export function AnswerTally({ question }: { question: ResultQuestion }) {
+  if (question.answered === 0) return null;
+  const rejected = question.typed.some((group) => !group.correct);
+  return (
+    <details className="col-start-2 mt-2 sm:col-end-4">
+      <summary
+        className="w-fit cursor-pointer font-medium underline underline-offset-4 pointer-coarse:py-3"
+        aria-label={`What people answered: ${clip(question.prompt, 60)}`}
+      >
+        What people answered
+      </summary>
+      <div className="card mt-2 px-4 py-3">
+        <p className="mb-2 text-small text-ink-soft">
+          {plural(question.answered, 'sheet')} answered this question
+          {question.type === 'multiple' ? '; one sheet can mark several options' : ''}.
+        </p>
+        {question.type === 'text' ? (
+          <>
+            <ul className="grid gap-1.5">
+              {question.typed.map((group) => (
+                <TallyRow
+                  key={group.text}
+                  marker={<Dot mark={group.correct} small />}
+                  text={group.text}
+                  verdict={group.correct ? 'accepted' : 'not accepted'}
+                  count={group.count}
+                  of={question.answered}
+                />
+              ))}
+            </ul>
+            {question.typedNotShown > 0 ? (
+              <p className="mt-2 text-small text-ink-soft">
+                Plus {plural(question.typedNotShown, 'rarer answer')}, in the CSV.
+              </p>
+            ) : null}
+            {rejected ? (
+              <p className="mt-2 text-small text-ink-soft">
+                Should one of these count? Copy the quiz and add it to the accepted answers: a live quiz keeps
+                its key.
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <ul className="grid gap-1.5">
+            {question.options.map((option, index) => (
+              <TallyRow
+                key={index}
+                marker={
+                  <OptionBubble
+                    index={index}
+                    marked={option.correct}
+                    several={question.type === 'multiple'}
+                  />
+                }
+                text={option.text}
+                verdict={option.correct ? 'correct' : undefined}
+                count={option.chosen}
+                of={question.answered}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function TallyRow({
+  marker,
+  text,
+  verdict,
+  count,
+  of,
+}: {
+  marker: ReactNode;
+  text: string;
+  verdict?: string;
+  count: number;
+  of: number;
+}) {
+  const share = of > 0 ? Math.round((count / of) * 100) : 0;
+  return (
+    <li className="grid grid-cols-[1.375rem_minmax(0,1fr)_auto] items-center gap-x-2 text-small sm:grid-cols-[1.375rem_minmax(0,1fr)_12rem_auto]">
+      {marker}
+      <span className="break-words">
+        {text}
+        {verdict ? <span className="sr-only"> ({verdict})</span> : null}
+        <span className="sr-only">
+          : {count} of {of}
+        </span>
+      </span>
+      {/* The count is read out with the option; the scale is its picture. */}
+      <CellScale percent={share} className="hidden sm:grid" />
+      <span className="tabular min-w-[2ch] text-right font-semibold" aria-hidden="true">
+        {count}
+      </span>
+    </li>
+  );
+}

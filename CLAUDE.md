@@ -20,6 +20,8 @@ npm run dev        # http://localhost:5174, /api проксируется на 1
 npm test           # vitest + Testing Library, API замокан в test/api-mock.ts
 npm run lint && npm run typecheck && npm run format
 npm run build      # tsc -b && vite build → dist/
+npm run demo       # демо без сервера: http://localhost:5174/ZDUNO_server_client/
+npm run build:demo # демо для GitHub Pages → dist-demo/
 ```
 
 Перед тем как сказать «готово», прогоняй `npm run lint && npm run typecheck && npm test && npm run format`. Для изменений, которые видно на экране, ещё скилл `zduno-ui-review`.
@@ -65,10 +67,15 @@ API должен быть запущен отдельно (`npm run dev` в `../
 - Account → Company → Answer sheets (`KeepSheets.tsx`): срок хранения листов `company.retentionDays` (`PATCH /api/company { retentionDays }`, 30–3650). Тексты о том, что и когда удаляется, взяты из `purgeExpired`/`scheduleRetentionSweep` в API; поменяется там — поправь здесь. Сокращение срока — через `ConfirmDialog`.
 - `src/lib/ranking.ts` — места среди сдавших для экрана проектора и порядок трудных вопросов; `src/lib/download.ts` — `saveFile()` для CSV; `src/lib/fullscreen.ts`, `src/lib/media.ts` — полный экран и медиазапросы.
 - `src/ui/` — общие компоненты; ошибка запроса на странице — всегда `ErrorNotice`; `ConfirmDialog` (нативный `<dialog>`, заголовок через `useId`, пока идёт запрос — не закрывается) общий с приложением участника; `ChoiceBubbles` (с `hint` у вариантов — столбиком, подсказка через `aria-describedby`), `OptionBubble` (кружок варианта с буквой: ключ, лист участника, разбивка ответов; буква — `optionLetter()` из `format.ts`), `PasswordInput` (кнопка Show), `QrCode` (SVG без canvas), `StatusDot`, `Dot`, `Figures`, `CopyButton` есть только здесь.
+- `demo/` — демо для GitHub Pages (https://kalashnikovkv.github.io/ZDUNO_server_client/): `vite --mode demo` берёт вход `demo/main.tsx` вместо `src/main.tsx`. Экраны и запросы те же, но `window.fetch` отвечает `demo/server.ts` — замена `/api/*` в самой странице. Состояние в `localStorage` (`zduno.demo.panel.1`), общее для вкладок: экран проектора открывается в новой; через сутки или по «Start over» всё начинается заново.
+  - `company.ts` — выдуманная компания, квизы, шаблоны и журнал; `people.ts` — участники: их листы написаны заранее с будущим временем, поэтому живой квиз наполняется на глазах; `results.ts` — результаты и CSV; `DemoFrame.tsx` — плашка над страницами.
+  - Код `CAFE24` и вопросы этого квиза те же, что в `../ZDUNO_client/demo/quizzes.ts`: ссылка и QR ведут в демо участника. Меняй в обоих местах. Другие коды там не открываются, об этом говорит плашка.
+  - Поменялся формат или слова API — поправь и `demo/server.ts`. Выкладывает job `pages` в CI: только из `main`, после тестов и образа. Pages не шлёт наших заголовков и не знает маршрутов, поэтому CSP лежит в `<meta>`, а `404.html` — копия `index.html` (плагин `demoSite` в `vite.config.ts`).
 - `nginx/`, `Dockerfile` — production-сборка: статика плюс прокси `/api/` на контейнер `api`, строгий CSP. Базовые образы (`node`, `nginx-unprivileged`, синтаксис Dockerfile) закреплены по digest мультиархитектурного индекса; как обновить — в комментарии в начале `Dockerfile`, менять вместе с другим фронтендом и API.
 
 ## Правила
 
+- **`src/` не импортирует `demo/`.** Там выдуманная компания с ключами ответов, и репозиторий публичный. Вопросы настоящих квизов и встроенных шаблонов API туда не копируй. Первое проверяет `test/demo.test.ts`.
 - **Доступ решает сервер.** Скрытая кнопка — это удобство, а не защита. Права владельца (команда, сброс паролей, название компании) проверяет API. Не дублируй проверки так, чтобы UI и API могли разойтись.
 - **Сессия — только cookie `zd_session`** (`HttpOnly`, ставит API). Токены в `localStorage`/`sessionStorage` не храним, заголовок `Authorization` не добавляем.
 - **Только один origin.** Запросы идут на относительный `/api/` с `credentials: 'same-origin'`. Абсолютные адреса API сломают CSP (`connect-src 'self'`) и проверку Origin на сервере.

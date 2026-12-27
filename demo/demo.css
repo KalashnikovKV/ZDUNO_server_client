@@ -1,0 +1,53 @@
+/*
+ * A bar above the panel's own pages. Not in a layer: it has to win over the utilities that make the
+ * menu as tall as the window, which now begins below the bar.
+ */
+.demo {
+  --demo-bar: 2.75rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.demo > :last-child {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  min-height: var(--demo-bar);
+  padding: 0.375rem 1rem;
+  background: var(--color-highlight);
+  color: var(--color-ink);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+}
+.demo-bar > p {
+  flex: 1 1 18rem;
+}
+.demo-bar > :is(a, button) {
+  min-height: 2rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.demo-bar > a {
+  display: inline-flex;
+  align-items: center;
+}
+@media (pointer: coarse) {
+  .demo-bar > :is(a, button) {
+    min-height: 2.75rem;
+  }
+}
+@media (min-width: 64rem) {
+  .demo .menu {
+    min-height: 0;
+  }
+  .demo .menu > div {
+    min-height: calc(100dvh - 3.5rem - var(--demo-bar));
+  }
+}

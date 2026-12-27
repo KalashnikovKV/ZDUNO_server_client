@@ -6,11 +6,11 @@ import {
   useDuplicateQuizMutation,
   useMeQuery,
   useQuizQuery,
-  useSaveAsTemplateMutation,
   type QuizDetail,
 } from '../api/api';
 import { feedbackInWords } from '../lib/feedback';
 import { bareUrl, calendarDay, duration, plural, pointsToPass, when } from '../lib/format';
+import { useTemplateSaver } from '../lib/templateSaver';
 import { CodeBubbles } from '../ui/CodeBoxes';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { CopyButton } from '../ui/CopyButton';
@@ -28,7 +28,7 @@ export function Overview({ quiz, justPublished = false }: { quiz: QuizDetail; ju
   const [notice, setNotice] = useState<string | null>(null);
   const [showKey, setShowKey] = useState(false);
   const [duplicate, duplicating] = useDuplicateQuizMutation();
-  const [saveAsTemplate, savingTemplate] = useSaveAsTemplateMutation();
+  const template = useTemplateSaver(quiz.id);
   const [remove, removing] = useDeleteQuizMutation();
   const live = quiz.status === 'published';
   // Right after Publish the editor is gone: focus moves to the title and the code is announced.
@@ -48,6 +48,8 @@ export function Overview({ quiz, justPublished = false }: { quiz: QuizDetail; ju
     skipPollingIfUnfocused: true,
     refetchOnFocus: live,
   });
+  const done = template.notice ?? notice;
+  const failure = template.error ?? (duplicating.error ? errorMessage(duplicating.error) : null);
   const link = `${me?.participantAppUrl ?? window.location.origin}/q/${quiz.accessCode ?? ''}`;
 
   return (
@@ -149,17 +151,7 @@ export function Overview({ quiz, justPublished = false }: { quiz: QuizDetail; ju
           >
             Duplicate to edit
           </button>
-          <button
-            type="button"
-            className="btn btn-quiet"
-            disabled={savingTemplate.isLoading}
-            onClick={() => {
-              void saveAsTemplate(quiz.id)
-                .unwrap()
-                .then(() => setNotice('Saved as a template for your company.'))
-                .catch(() => undefined);
-            }}
-          >
+          <button type="button" className="btn btn-quiet" disabled={template.saving} onClick={template.save}>
             Save as template
           </button>
           {me?.user.role === 'owner' ? (
@@ -168,9 +160,9 @@ export function Overview({ quiz, justPublished = false }: { quiz: QuizDetail; ju
             </button>
           ) : null}
         </div>
-        {notice || duplicating.error || savingTemplate.error ? (
-          <p role="status" className="notice mt-3" data-tone={notice ? undefined : 'error'}>
-            {notice ?? errorMessage(duplicating.error ?? savingTemplate.error)}
+        {failure || done ? (
+          <p role="status" className="notice mt-3" data-tone={failure ? 'error' : undefined}>
+            {failure ?? done}
           </p>
         ) : null}
         {showKey ? <KeyPreview questions={quiz.questions} className="mt-3" /> : null}

@@ -4,8 +4,8 @@ import { PageSheet } from '../components/PageSheet';
 import { duration, endedInWords, repeatSheet } from '../lib/format';
 import { Figures } from '../ui/Figures';
 import { Mark } from '../ui/Mark';
+import { OptionBubble } from '../ui/OptionBubble';
 
-const LETTERS = 'ABCDEFGHIJ';
 const UUID = /^[0-9a-f-]{36}$/i;
 
 /**
@@ -137,14 +137,12 @@ function AnswerRow({
           <ul className="mt-3 grid gap-2">
             {question.options.map((option, index) => (
               <li key={index} className="flex items-center gap-3">
-                <span
-                  className="bubble [--bubble-size:1.75rem]"
-                  data-marked={option.chosen || undefined}
-                  data-shape={question.type === 'multiple' ? 'square' : undefined}
-                  aria-hidden="true"
-                >
-                  <span>{LETTERS[index]}</span>
-                </span>
+                <OptionBubble
+                  index={index}
+                  marked={option.chosen}
+                  several={question.type === 'multiple'}
+                  className="[--bubble-size:1.75rem]"
+                />
                 <span className="min-w-0">
                   <span className={option.chosen ? 'font-semibold' : ''}>{option.text}</span>
                   {option.chosen ? <span className="sr-only">, marked</span> : null}

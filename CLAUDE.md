@@ -35,11 +35,15 @@ API должен быть запущен отдельно (`npm run dev` в `../
 - `src/api/api.ts` — все эндпоинты RTK Query. Обёртка `baseQuery` сбрасывает `Me` на `401` (кроме `me`, `signIn`, `signUp`, `options`: там `401` — ответ для формы) и при `password_change_required`.
   - RTK Query сбрасывает теги и на ошибке. Сохранение и публикация черновика (`draftSaved`) сбрасывают сам квиз только при успехе: иначе после `409 quiz_locked` опубликованная версия заменила бы редактор вместе с сообщением.
   - Журнал — `build.infiniteQuery` `audit` (`GET /api/audit?before=…`, страницы по `next`), хук `useAuditInfiniteQuery`, перечитывается при каждом заходе.
-  - CSV — мутация `downloadResults`, а не ссылка: на `429` (10 в минуту) панель пишет понятный текст. Файл отдаётся через `Blob`, BOM сохраняется.
+  - CSV — мутация `downloadResults`, а не ссылка: на `429` (10 в минуту) панель пишет свой текст с этим лимитом. Остальные `429` — словами сервера (`errorMessage`): там сказано, сколько ждать, а это бывает и минута, и почти час. Файл отдаётся через `Blob`, BOM сохраняется.
   - После `401` в кэше остаётся старый `Me`: «вошёл» — только `me && !error` (иначе `RequireAuth` и `SignInPage` гоняют друг друга по кругу). `RequireAuth` передаёт в `state` причину (`SignInState`), и страница входа объясняет, почему человек вышел.
-- `src/components/Editor.tsx` + `QuestionEditor.tsx` — редактор. Несохранённые правки защищены `useBlocker` и `beforeunload`. Опубликованный квиз не редактируется: его можно закрыть или скопировать.
-  - Настройки квиза уходят одним `PATCH /api/quizzes/:id` (`SETTINGS` в `Editor.tsx`), вопросы — `PUT …/questions`.
-  - When people see their marks — `quiz.feedback` (`instant`, `on_hand_in`, `after_close`), тексты и `answersCanLeak()` в `src/lib/feedback.ts`. Первый проходной балл при `instant`, который организатор не трогал, переключает на `on_hand_in` и пишет об этом строкой `role="status"`. Пояснения честные: `on_hand_in` защищает ключ не полностью (итоги нескольких листов можно сравнить; повторные листы помечены у организатора), полностью — только `after_close`. Что видит участник (`marks`), решает только сервер.
+- `src/components/Editor.tsx` — страница редактора: заголовок, кнопки, диалоги, `useBlocker` и `beforeunload` для несохранённых правок. Опубликованный квиз не редактируется: его можно закрыть или скопировать. Логика — в хуках, разметка — в частях, новое добавляй туда, а не в `Editor.tsx`:
+  - `src/lib/draft.ts` — чистые функции: черновик (`Draft`), его вид для сервера (`snapshot`), что изменилось, `withPassMark()`;
+  - `src/lib/draftEditor.ts` — `useDraftEditor()`: черновик в работе, сохранение (настройки одним `PATCH /api/quizzes/:id`, вопросы — `PUT …/questions`), публикация, ошибки сервера, версия коллеги (`412`), квиз, который тем временем опубликовали;
+  - `src/lib/questionList.ts` — `useQuestionList()`: добавить, переставить, скопировать, удалить и вернуть вопрос, какой открыт и куда уходит фокус;
+  - `src/lib/problemReveal.ts` — `useProblemReveal()`: показать недописанное и перейти к первому; `src/lib/templateSaver.ts` — `useTemplateSaver()`: «Save as template» здесь и в `Overview`;
+  - `QuizSettings.tsx` (описание, время, проходной балл, оценки, ID), `EditorMessages.tsx` (всё, что сказать о сохранении), `QuestionNav.tsx` (список вопросов на широком экране), `QuestionEditor.tsx` (один вопрос).
+  - When people see their marks — `quiz.feedback` (`instant`, `on_hand_in`, `after_close`), тексты и `answersCanLeak()` в `src/lib/feedback.ts`. Первый проходной балл при `instant`, который организатор не трогал, переключает на `after_close` (`withPassMark()`) и пишет об этом строкой `role="status"`. Пояснения честные: `on_hand_in` защищает ключ не полностью (итоги нескольких листов можно сравнить; повторные листы помечены у организатора), полностью — только `after_close`. Что видит участник (`marks`), решает только сервер.
   - Ask for an ID — `quiz.participantIdLabel` (null — не спрашиваем, иначе 1–40 символов, по умолчанию «Employee number»). Поле подписи — маленькая `<form>` с `useFormCheck()`; ошибка сервера `participantIdLabel` показывается под ним.
   - `quiz.templateUnchanged` (вопросы встроенного шаблона без правок) — предупреждение над вопросами и в диалоге публикации, пока вопросы не правили; публикацию не блокирует.
 - `src/components/Overview.tsx` (код, ссылка, QR, когда видны оценки), `Results.tsx` (опрос раз в 5 с, CSV, владелец убирает отдельный лист), `AnswerTally.tsx` (что ответили на вопрос: варианты с ключом, сгруппированные текстовые ответы) — экран опубликованного квиза.
@@ -56,7 +60,7 @@ API должен быть запущен отдельно (`npm run dev` в `../
 - `src/lib/ownerRefusal.ts` — `useOwnerRefusal()` для действий владельца (Team, Account → Company): на `403 forbidden` перечитывает `Me` и `Team` и держит объяснение на уровне страницы, потому что форма, отправившая запрос, исчезает вместе с ролью.
 - Account → Company → Answer sheets: срок хранения листов `company.retentionDays` (`PATCH /api/company { retentionDays }`, 30–3650). Тексты о том, что и когда удаляется, взяты из `purgeExpired`/`scheduleRetentionSweep` в API; поменяется там — поправь здесь. Сокращение срока — через `ConfirmDialog`.
 - `src/lib/ranking.ts` — места среди сдавших для экрана проектора; `src/lib/fullscreen.ts`, `src/lib/media.ts` — полный экран и медиазапросы.
-- `src/ui/` — общие компоненты; `ChoiceBubbles` (с `hint` у вариантов — столбиком, подсказка через `aria-describedby`), `ConfirmDialog` (нативный `<dialog>`, заголовок через `useId`), `PasswordInput` (кнопка Show), `QrCode` (SVG без canvas), `StatusDot`, `Dot`, `Figures`, `CopyButton` есть только здесь.
+- `src/ui/` — общие компоненты; `ConfirmDialog` (нативный `<dialog>`, заголовок через `useId`, пока идёт запрос — не закрывается) общий с приложением участника; `ChoiceBubbles` (с `hint` у вариантов — столбиком, подсказка через `aria-describedby`), `OptionBubble` (кружок варианта с буквой: ключ, лист участника, разбивка ответов; буква — `optionLetter()` из `format.ts`), `PasswordInput` (кнопка Show), `QrCode` (SVG без canvas), `StatusDot`, `Dot`, `Figures`, `CopyButton` есть только здесь.
 - `nginx/`, `Dockerfile` — production-сборка: статика плюс прокси `/api/` на контейнер `api`, строгий CSP. Базовые образы (`node`, `nginx-unprivileged`, синтаксис Dockerfile) закреплены по digest мультиархитектурного индекса; как обновить — в комментарии в начале `Dockerfile`, менять вместе с другим фронтендом и API.
 
 ## Правила
@@ -67,8 +71,8 @@ API должен быть запущен отдельно (`npm run dev` в `../
 - **CSP без `unsafe-inline`.** Не добавляй `<script>`/`<style>` в `index.html`, inline-обработчики, сторонние CDN и внешние картинки. QR рисуется SVG-элементами React.
 - **Общие файлы одинаковые в двух фронтендах:**
   - `src/styles/zduno.css`;
-  - `src/ui/Logo.tsx`, `Mark.tsx`, `CodeBoxes.tsx`, `Field.tsx`;
-  - `src/lib/code.ts`;
+  - `src/ui/Logo.tsx`, `Mark.tsx`, `CodeBoxes.tsx`, `Field.tsx`, `ConfirmDialog.tsx`;
+  - `src/lib/code.ts`, `src/lib/title.ts`, `src/components/FocusOnNavigate.tsx`;
   - `DESIGN.md`, `docs/contrast.mjs`, `nginx/security-headers.conf`, `eslint.config.js`;
   - `.claude/skills/zduno-ui-review/`.
 

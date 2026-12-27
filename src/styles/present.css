@@ -6,7 +6,9 @@
 @layer components {
   .present-title {
     font-size: clamp(2.25rem, min(5.6vw, 10dvh), 6.5rem);
-    line-height: 1.02;
+    /* Room for the tails of g and q: line-clamp cuts what hangs below the last line. */
+    line-height: 1.12;
+    padding-bottom: 0.08em;
     letter-spacing: -0.03em;
   }
   .present-line {

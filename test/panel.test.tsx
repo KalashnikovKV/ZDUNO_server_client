@@ -2025,6 +2025,30 @@ describe('quiz actions on the live page', () => {
     expect(await screen.findByText('Saved as a template for your company.')).toBeInTheDocument();
   });
 
+  it('says in the editor when a template could not be saved', async () => {
+    let refuse = true;
+    mockApi({
+      ...draftServer(oneQuestionDraft()),
+      [`POST /api/quizzes/${QUIZ_ID}/save-as-template`]: () =>
+        refuse
+          ? json(409, {
+              error: { code: 'conflict', message: 'A company can hold 1000 templates. Delete one first.' },
+            })
+          : json(201, { id: 't9' }),
+    });
+    renderAt(`/quizzes/${QUIZ_ID}`);
+    const button = await screen.findByRole('button', { name: 'Save as template' });
+    await userEvent.click(button);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The template was not saved. A company can hold 1000 templates. Delete one first.',
+    );
+
+    refuse = false;
+    await userEvent.click(button);
+    expect(await screen.findByText('Saved as a template for your company.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('explains the presenter screen and copies the code without renaming the button', async () => {
     routes();
     renderAt(`/quizzes/${QUIZ_ID}`);
@@ -2285,7 +2309,7 @@ describe('errors in plain words', () => {
       'POST /api/auth/login': () => {
         if (offline) throw new TypeError('Failed to fetch');
         return json(429, {
-          error: { code: 'too_many_requests', message: 'Too many requests. Try again in 1 minute.' },
+          error: { code: 'too_many_requests', message: 'Too many requests. Try again in 55 minutes.' },
         });
       },
     });
@@ -2293,9 +2317,8 @@ describe('errors in plain words', () => {
     await userEvent.type(await screen.findByLabelText('Work email'), 'olga@acme.test');
     await userEvent.type(screen.getByLabelText('Password'), 'long enough password');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Too many tries. Wait a minute and try again.',
-    );
+    // The server's words say how long: a sign-up or an invitation may have to wait most of an hour.
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many requests. Try again in 55 minutes.');
 
     offline = true;
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));

@@ -1,6 +1,5 @@
 import type { EditorQuestion } from '../api/api';
-
-const LETTERS = 'ABCDEFGHIJ';
+import { OptionBubble } from '../ui/OptionBubble';
 
 /** A read-only answer key: right options filled in, accepted typed answers listed. */
 export function KeyPreview({
@@ -25,14 +24,7 @@ export function KeyPreview({
               <ul className="mt-1.5 grid gap-1">
                 {question.options.map((option, i) => (
                   <li key={i} className="flex items-center gap-2 text-small">
-                    <span
-                      className="bubble [--bubble-size:1.375rem]"
-                      data-marked={option.correct || undefined}
-                      data-shape={question.type === 'multiple' ? 'square' : undefined}
-                      aria-hidden="true"
-                    >
-                      <span>{LETTERS[i]}</span>
-                    </span>
+                    <OptionBubble index={i} marked={option.correct} several={question.type === 'multiple'} />
                     <span>
                       {option.text}
                       {option.correct ? <span className="sr-only"> (correct)</span> : null}

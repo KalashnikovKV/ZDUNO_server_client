@@ -3,6 +3,13 @@ import type { EditorQuestion, QuestionType } from '../api/api';
 export const MAX_QUESTIONS = 100;
 export const MAX_OPTIONS = 10;
 
+/** The kinds of question, as the editor names them. */
+export const QUESTION_TYPES = [
+  { value: 'single', label: 'One answer' },
+  { value: 'multiple', label: 'Several answers' },
+  { value: 'text', label: 'Typed answer' },
+] as const satisfies readonly { value: QuestionType; label: string }[];
+
 /** A question in the editor, with a stable key for React lists. */
 export type DraftQuestion = EditorQuestion & { key: string };
 

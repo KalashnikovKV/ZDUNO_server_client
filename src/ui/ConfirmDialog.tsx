@@ -5,21 +5,30 @@ interface ConfirmDialogProps {
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  cancelLabel?: string;
   tone?: 'primary' | 'danger';
   busy?: boolean;
+  /** Shown while busy, in place of the confirm label: "Deleting…". */
+  busyLabel?: string;
   error?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-/** A modal question with one way forward and one way back. Escape and Cancel both close it. */
+/**
+ * A modal question with one way forward and one way back. A native <dialog>: it keeps focus
+ * inside, and focus goes back to the button that opened it. Escape and the cancel button both call
+ * onCancel, except while the request is on its way: then its outcome is worth waiting for.
+ */
 export function ConfirmDialog({
   open,
   title,
   children,
   confirmLabel,
+  cancelLabel = 'Cancel',
   tone = 'primary',
   busy,
+  busyLabel,
   error,
   onConfirm,
   onCancel,
@@ -40,7 +49,7 @@ export function ConfirmDialog({
       ref={ref}
       onCancel={(event) => {
         event.preventDefault();
-        onCancel();
+        if (!busy) onCancel();
       }}
       aria-labelledby={titleId}
       className="card m-auto w-[min(32rem,calc(100vw-2rem))] p-0 text-ink backdrop:bg-on-ground/60 dark:backdrop:bg-black/60"
@@ -55,8 +64,8 @@ export function ConfirmDialog({
         </p>
       ) : null}
       <div className="flex flex-wrap justify-end gap-3 px-6 pb-6">
-        <button type="button" className="btn btn-quiet" onClick={onCancel}>
-          Cancel
+        <button type="button" className="btn btn-quiet" onClick={onCancel} disabled={busy}>
+          {cancelLabel}
         </button>
         <button
           type="button"
@@ -64,7 +73,7 @@ export function ConfirmDialog({
           onClick={onConfirm}
           disabled={busy}
         >
-          {confirmLabel}
+          {busy && busyLabel ? busyLabel : confirmLabel}
         </button>
       </div>
     </dialog>

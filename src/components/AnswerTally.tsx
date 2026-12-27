@@ -3,8 +3,7 @@ import type { ReactNode } from 'react';
 import { clip, plural } from '../lib/format';
 import { CellScale } from '../ui/CellScale';
 import { Dot } from '../ui/Dot';
-
-const LETTERS = 'ABCDEFGHIJ';
+import { OptionBubble } from '../ui/OptionBubble';
 
 type ResultQuestion = QuizResults['questions'][number];
 
@@ -60,14 +59,11 @@ export function AnswerTally({ question }: { question: ResultQuestion }) {
               <TallyRow
                 key={index}
                 marker={
-                  <span
-                    className="bubble [--bubble-size:1.375rem]"
-                    data-marked={option.correct || undefined}
-                    data-shape={question.type === 'multiple' ? 'square' : undefined}
-                    aria-hidden="true"
-                  >
-                    <span>{LETTERS[index]}</span>
-                  </span>
+                  <OptionBubble
+                    index={index}
+                    marked={option.correct}
+                    several={question.type === 'multiple'}
+                  />
                 }
                 text={option.text}
                 verdict={option.correct ? 'correct' : undefined}

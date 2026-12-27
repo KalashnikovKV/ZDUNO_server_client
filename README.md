@@ -10,12 +10,14 @@
 Собрать квиз из шаблона за минуту, показать код на экране<br>
 и смотреть, как приходят ответы.
 
+**[Открыть демо](https://kalashnikovkv.github.io/ZDUNO_server_client/)** · выдуманная компания с готовыми квизами, без сервера и входа
+
 [![CI](https://github.com/KalashnikovKV/ZDUNO_server_client/actions/workflows/ci.yml/badge.svg)](https://github.com/KalashnikovKV/ZDUNO_server_client/actions/workflows/ci.yml)
 ![React 19](https://img.shields.io/badge/React-19-1F2742?logo=react&logoColor=white)
 ![RTK Query](https://img.shields.io/badge/RTK_Query-2.17-1F2742?logo=redux&logoColor=white)
 ![Vite 8](https://img.shields.io/badge/Vite-8-1F2742?logo=vite&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind-4-1F2742?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-146_passing-0B7A53)
+![Tests](https://img.shields.io/badge/tests-163_passing-0B7A53)
 ![npm audit](https://img.shields.io/badge/npm_audit-0_vulnerabilities-0B7A53)
 
 [Возможности](#возможности) · [Запуск](#запуск) · [Дизайн](#дизайн) · [Безопасность](#безопасность) · [Разработка](#разработка)
@@ -111,12 +113,14 @@ npm run dev          # http://localhost:5174, /api проксируется на
 
 ## Разработка
 
-| Команда                              | Что делает                                     |
-| ------------------------------------ | ---------------------------------------------- |
-| `npm test`                           | 153 теста: вход, редактор, результаты, команда |
-| `npm run lint` · `npm run typecheck` | ESLint, TypeScript                             |
-| `npm run format`                     | проверка Prettier                              |
-| `npm run build`                      | сборка в `dist/`                               |
+| Команда                              | Что делает                                                     |
+| ------------------------------------ | -------------------------------------------------------------- |
+| `npm test`                           | 163 теста: вход, редактор, результаты, команда                 |
+| `npm run lint` · `npm run typecheck` | ESLint, TypeScript                                             |
+| `npm run format`                     | проверка Prettier                                              |
+| `npm run build`                      | сборка в `dist/`                                               |
+| `npm run demo`                       | демо без сервера: <http://localhost:5174/ZDUNO_server_client/> |
+| `npm run build:demo`                 | сборка демо в `dist-demo/`                                     |
 
 <details>
 <summary><b>Структура кода</b></summary>
@@ -134,6 +138,7 @@ src/
 ├── ui/           Logo, Mark, CodeBoxes, Field, ConfirmDialog — общие с приложением участника;
 │                 ErrorNotice, OptionBubble, ChoiceBubbles, QrCode, Figures — только здесь
 └── styles/       zduno.css — токены и классы дизайн-системы; panel, present, print
+demo/             демо для GitHub Pages: свой вход, замена сервера в странице, выдуманная компания
 nginx/            конфиг и заголовки безопасности для образа
 test/             panel.test.tsx — сценарии, figures, title, units; api-mock.ts — тексты API
 ```
